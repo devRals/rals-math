@@ -2,16 +2,16 @@ use core::ops::*;
 
 use crate::prelude::*;
 
-pub type Vector<T, const S: usize> = Matrix<T, 1, S>;
+pub type Vector<T, const S: usize> = Matrix<T, S, 1>;
 
 /// Row vector methods
 impl<const S: usize, N: Number> Vector<N, S> {
     pub const fn initial(val: N) -> Self {
-        Vector::from_array([[val; S]])
+        Vector::from_array([[val]; S])
     }
 
     pub fn dot(&self, rhs: Self) -> N {
-        dot(self.nth_row(1), rhs.nth_row(1))
+        dot(self.nth_column_copied(1), rhs.nth_column_copied(1))
     }
 
     pub fn magnitude_squared(&self) -> N {
@@ -53,7 +53,12 @@ impl<const S: usize, F: Float> Vector<F, S> {
 /// 2D Vector methods
 impl<N: Number> Vector<N, 2> {
     pub fn cross(&self, rhs: Self) -> N {
-        cross2d(self.nth_row(1), rhs.nth_row(1))
+        let (x, y) = self.xy();
+        let a = [x, y];
+        let (x, y) = rhs.xy();
+        let b = [x, y];
+
+        cross2d(a, b)
     }
 
     pub fn xy(&self) -> (N, N) {
@@ -64,7 +69,7 @@ impl<N: Number> Vector<N, 2> {
 /// 3D Vector methods
 impl<N: Number> Vector<N, 3> {
     pub fn cross(&self, rhs: Self) -> Self {
-        Matrix::from_array([cross3d(self.nth_row(1), rhs.nth_row(1))])
+        cross3d(self.nth_column_copied(1), rhs.nth_column_copied(1)).into()
     }
 
     pub fn xyz(&self) -> (N, N, N) {
@@ -80,13 +85,21 @@ impl<N: Number> Vector<N, 4> {
 
 impl<N: Number, const S: usize> From<[N; S]> for Vector<N, S> {
     fn from(value: [N; S]) -> Self {
-        Vector::from_array([value])
+        let mut vec = Vector::zeros();
+        for i in 0..S {
+            vec[i] = value[i]
+        }
+        vec
     }
 }
 
 impl<N: Number, const S: usize> From<Vector<N, S>> for [N; S] {
     fn from(value: Vector<N, S>) -> Self {
-        value.data[0]
+        let mut arr = [N::ZERO; S];
+        for i in 0..S {
+            arr[i] = value[i]
+        }
+        arr
     }
 }
 

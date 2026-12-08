@@ -24,3 +24,8 @@ pub trait Scalar:
     + Sum
 {
 }
+
+pub trait AsArray {
+    type Inner;
+    fn as_array<const N: usize>(self) -> [Self::Inner; N];
+}

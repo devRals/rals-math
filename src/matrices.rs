@@ -8,52 +8,44 @@ pub struct Matrix<T, const R: usize, const C: usize>
 where
     T: Number,
 {
-    pub(super) data: [[T; C]; R],
+    pub(super) inner: [[T; C]; R],
 }
 
 impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
-    pub const fn from_array(data: [[N; C]; R]) -> Matrix<N, R, C> {
-        Matrix { data }
+    pub const fn from_array(inner: [[N; C]; R]) -> Matrix<N, R, C> {
+        Matrix { inner }
     }
 
     /// Creates a new matrix with all entries equals to one
     pub const fn ones() -> Matrix<N, R, C> {
         Matrix {
-            data: [[N::ONE; C]; R],
+            inner: [[N::ONE; C]; R],
         }
     }
 
     /// Creates a new matrix with all entries equals to zero
     pub const fn zeros() -> Matrix<N, R, C> {
         Matrix {
-            data: [[N::ZERO; C]; R],
+            inner: [[N::ZERO; C]; R],
         }
     }
 
     pub fn transpose(self) -> Matrix<N, C, R> {
-        let mut result = Matrix::zeros();
-
-        for i in 0..R {
-            for j in 0..C {
-                result[(j, i)] = self[(i, j)];
-            }
-        }
-
-        result
+        transpose(self)
     }
 
     pub const fn nth_row(&self, n: usize) -> [N; C] {
-        self.data[n - 1]
+        self.inner[n - 1]
     }
 
     pub const fn nth_row_mut(&mut self, n: usize) -> &mut [N; C] {
-        &mut self.data[n - 1]
+        &mut self.inner[n - 1]
     }
 
     pub fn nth_column_copied(&self, n: usize) -> [N; R] {
         let mut col = [N::ZERO; R];
 
-        for (i, row) in self.data.iter().copied().enumerate() {
+        for (i, row) in self.inner.iter().copied().enumerate() {
             col[i] = row[n - 1]
         }
 
@@ -61,24 +53,24 @@ impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
     }
 
     pub fn nth_column(&self, n: usize) -> impl Iterator<Item = &N> {
-        self.data.iter().map(move |row| &row[n - 1])
+        self.inner.iter().map(move |row| &row[n - 1])
     }
     pub fn nth_column_mut(&mut self, n: usize) -> impl Iterator<Item = &mut N> {
-        self.data.iter_mut().map(move |row| &mut row[n - 1])
+        self.inner.iter_mut().map(move |row| &mut row[n - 1])
     }
 
     pub const fn as_flat_slice(&self) -> &[N] {
-        self.data.as_flattened()
+        self.inner.as_flattened()
     }
     pub const fn as_flat_mut_slice(&mut self) -> &mut [N] {
-        self.data.as_flattened_mut()
+        self.inner.as_flattened_mut()
     }
 
     pub const fn as_array(&self) -> [[N; C]; R] {
-        self.data
+        self.inner
     }
     pub const fn as_array_mut(&mut self) -> &mut [[N; C]; R] {
-        &mut self.data
+        &mut self.inner
     }
 
     pub fn map<F: FnMut(&mut N)>(&mut self, mut f: F) {
@@ -88,11 +80,11 @@ impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
     }
 
     pub const fn as_ptr(&self) -> *const [N; C] {
-        self.data.as_ptr()
+        self.inner.as_ptr()
     }
 
     pub const fn as_mut_ptr(&mut self) -> *mut [N; C] {
-        self.data.as_mut_ptr()
+        self.inner.as_mut_ptr()
     }
 }
 
@@ -104,7 +96,7 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
         let mut matrix = Self::zeros();
 
         let mut i = 0;
-        for rows in &mut matrix.data {
+        for rows in &mut matrix.inner {
             let mut j = 0;
             for val in rows {
                 if i == j {
@@ -121,7 +113,7 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
     }
 
     pub fn determinant(&self) -> N {
-        determinant(self.data)
+        determinant(self.inner)
     }
 
     pub fn trace(&self) -> N {
@@ -134,8 +126,8 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
 
     /// Returns `None` if the matrix is singular.
     pub fn inverse(&self) -> Option<Self> {
-        let mut a = self.data;
-        let mut inv = Self::identity().data;
+        let mut a = self.inner;
+        let mut inv = Self::identity().inner;
 
         for col in 0..S {
             // Partial pivoting: pick the row with the largest magnitude in this column
@@ -181,67 +173,73 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
             }
         }
 
-        Some(Self { data: inv })
+        Some(Self { inner: inv })
     }
 }
 
 #[cfg(feature = "transformation")]
 impl<F: Float> SquareMatrix<F, 4> {
+    #[rustfmt::skip]
     pub fn new_translation(translation: Vector<F, 3>) -> Self {
         let [tx, ty, tz] = translation.into();
 
         Self::from_array([
-            [F::ONE, F::ZERO, F::ZERO, F::ZERO],
-            [F::ZERO, F::ONE, F::ZERO, F::ZERO],
-            [F::ZERO, F::ZERO, F::ONE, F::ZERO],
-            [tx, ty, tz, F::ONE],
+            [F::ONE,  F::ZERO, F::ZERO, tx],
+            [F::ZERO, F::ONE,  F::ZERO, ty],
+            [F::ZERO, F::ZERO, F::ONE,  tz],
+            [F::ZERO, F::ZERO, F::ZERO, F::ONE],
         ])
     }
 
+    #[rustfmt::skip]
     pub fn new_scaling(scale: Vector<F, 3>) -> Self {
         let [sx, sy, sz] = scale.into();
 
         Self::from_array([
-            [sx, /**/ F::ZERO, F::ZERO, F::ZERO],
-            [F::ZERO, sy, /**/ F::ZERO, F::ZERO],
-            [F::ZERO, F::ZERO, sz, /**/ F::ZERO],
+            [sx,      F::ZERO, F::ZERO, F::ZERO],
+            [F::ZERO, sy,      F::ZERO, F::ZERO],
+            [F::ZERO, F::ZERO, sz,      F::ZERO],
             [F::ZERO, F::ZERO, F::ZERO, F::ONE],
         ])
     }
+    #[rustfmt::skip]
     pub fn new_identity_scaling(scale: F) -> Self {
         Self::from_array([
-            [scale, F::ZERO, F::ZERO, F::ZERO],
-            [F::ZERO, scale, F::ZERO, F::ZERO],
-            [F::ZERO, F::ZERO, scale, F::ZERO],
+            [scale,   F::ZERO, F::ZERO, F::ZERO],
+            [F::ZERO, scale,   F::ZERO, F::ZERO],
+            [F::ZERO, F::ZERO, scale,   F::ZERO],
             [F::ZERO, F::ZERO, F::ZERO, F::ONE],
         ])
     }
-
+    #[rustfmt::skip]
     pub fn new_rotation_x(angle: F) -> Self {
         Self::from_array([
-            [F::ONE, F::ZERO, F::ZERO, F::ZERO],
-            [F::ZERO, angle.cosf(), angle.sinf(), F::ZERO],
-            [F::ZERO, -angle.sinf(), angle.cosf(), F::ZERO],
-            [F::ZERO, F::ZERO, F::ZERO, F::ONE],
+            [F::ONE,  F::ZERO,       F::ZERO,       F::ZERO],
+            [F::ZERO, angle.cosf(),  -angle.sinf(), F::ZERO],
+            [F::ZERO, angle.sinf(),  angle.cosf(),  F::ZERO],
+            [F::ZERO, F::ZERO,       F::ZERO,       F::ONE],
         ])
     }
+    #[rustfmt::skip]
     pub fn new_rotation_y(angle: F) -> Self {
         Self::from_array([
-            [angle.cosf(), F::ZERO, -angle.sinf(), F::ZERO],
-            [F::ZERO, F::ONE, F::ZERO, F::ZERO],
-            [angle.sinf(), F::ZERO, angle.cosf(), F::ZERO],
-            [F::ZERO, F::ZERO, F::ZERO, F::ONE],
+            [angle.cosf(),  F::ZERO, angle.sinf(), F::ZERO],
+            [F::ZERO,       F::ONE,  F::ZERO,      F::ZERO],
+            [-angle.sinf(), F::ZERO, angle.cosf(), F::ZERO],
+            [F::ZERO,       F::ZERO, F::ZERO,      F::ONE],
         ])
     }
+    #[rustfmt::skip]
     pub fn new_rotation_z(angle: F) -> Self {
         Self::from_array([
-            [angle.cosf(), angle.sinf(), F::ZERO, F::ZERO],
-            [-angle.sinf(), angle.cosf(), F::ZERO, F::ZERO],
-            [F::ZERO, F::ZERO, F::ONE, F::ZERO],
-            [F::ZERO, F::ZERO, F::ZERO, F::ONE],
+            [angle.cosf(),  -angle.sinf(), F::ZERO, F::ZERO],
+            [angle.sinf(),  angle.cosf(),  F::ZERO, F::ZERO],
+            [F::ZERO,       F::ZERO,       F::ONE,  F::ZERO],
+            [F::ZERO,       F::ZERO,       F::ZERO, F::ONE],
         ])
     }
 
+    #[rustfmt::skip]
     pub fn new_rotation(axis: Vector<F, 3>) -> Self {
         let angle = axis.magnitude();
         let axis = axis.normalized();
@@ -251,38 +249,23 @@ impl<F: Float> SquareMatrix<F, 4> {
         let t = F::ONE - c;
 
         Matrix::from_array([
-            [
-                t * ax * ax + c,
-                t * ax * ay - s * az,
-                t * az + s * ay,
-                F::ZERO,
-            ],
-            [
-                t * ax * ay - s * az,
-                t * ay * ay + c,
-                t * ay * az - s * ax,
-                F::ZERO,
-            ],
-            [
-                t * ax * az - s * ay,
-                t * ay * az + s * ax,
-                t * ax * ax + c,
-                F::ZERO,
-            ],
-            [F::ZERO, F::ZERO, F::ZERO, F::ONE],
+            [t * ax * ax + c,      t * ax * ay - s * az, t * ax * az + s * ay ,      F::ZERO], 
+            [t * ax * ay - s * az, t * ay * ay + c,      t * ay * az - s * ax,       F::ZERO],
+            [t * az - s * ay,      t * ay * az + s * ax, t * ax * ax + c,            F::ZERO],
+            [F::ZERO,              F::ZERO,              F::ZERO,                    F::ONE],
         ])
     }
 }
 
 impl<N: Number, const R: usize, const C: usize> From<[[N; C]; R]> for Matrix<N, R, C> {
     fn from(value: [[N; C]; R]) -> Self {
-        Matrix { data: value }
+        Matrix { inner: value }
     }
 }
 
 impl<N: Number, const R: usize, const C: usize> From<Matrix<N, R, C>> for [[N; C]; R] {
     fn from(value: Matrix<N, R, C>) -> Self {
-        value.data
+        value.inner
     }
 }
 
@@ -393,7 +376,7 @@ impl<const R: usize, const C: usize, N: Number> Index<(usize, usize)> for Matrix
     type Output = N;
     /// 0 indexed as (row, column)
     fn index(&self, index: (usize, usize)) -> &Self::Output {
-        &self.data[index.0][index.1]
+        &self.inner[index.0][index.1]
     }
 }
 
@@ -402,14 +385,14 @@ impl<const R: usize, const C: usize, N: Number> Index<usize> for Matrix<N, R, C>
     fn index(&self, index: usize) -> &Self::Output {
         let i = index / C;
         let j = index % C;
-        &self.data[i][j]
+        &self.inner[i][j]
     }
 }
 
 impl<const R: usize, const C: usize, N: Number> IndexMut<(usize, usize)> for Matrix<N, R, C> {
     /// 0 indexed as (row, column)
     fn index_mut(&mut self, index: (usize, usize)) -> &mut Self::Output {
-        &mut self.data[index.0][index.1]
+        &mut self.inner[index.0][index.1]
     }
 }
 
@@ -417,7 +400,7 @@ impl<const R: usize, const C: usize, N: Number> IndexMut<usize> for Matrix<N, R,
     fn index_mut(&mut self, index: usize) -> &mut Self::Output {
         let i = index / C;
         let j = index % C;
-        &mut self.data[i][j]
+        &mut self.inner[i][j]
     }
 }
 
@@ -425,7 +408,7 @@ impl<const R: usize, const C: usize, N: Number> IntoIterator for Matrix<N, R, C>
     type Item = N;
     type IntoIter = core::iter::Flatten<core::array::IntoIter<[N; C], R>>;
     fn into_iter(self) -> Self::IntoIter {
-        self.data.into_iter().flatten()
+        self.inner.into_iter().flatten()
     }
 }
 
@@ -433,7 +416,7 @@ impl<'a, const R: usize, const C: usize, N: Number> IntoIterator for &'a Matrix<
     type Item = &'a N;
     type IntoIter = core::iter::Flatten<core::slice::Iter<'a, [N; C]>>;
     fn into_iter(self) -> Self::IntoIter {
-        self.data.iter().flatten()
+        self.inner.iter().flatten()
     }
 }
 
@@ -441,14 +424,14 @@ impl<'a, const R: usize, const C: usize, N: Number> IntoIterator for &'a mut Mat
     type Item = &'a mut N;
     type IntoIter = core::iter::Flatten<core::slice::IterMut<'a, [N; C]>>;
     fn into_iter(self) -> Self::IntoIter {
-        self.data.iter_mut().flatten()
+        self.inner.iter_mut().flatten()
     }
 }
 
 impl<N: Number, const R: usize, const C: usize> core::fmt::Display for Matrix<N, R, C> {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "[\n")?;
-        for row in self.data {
+        for row in self.inner {
             write!(f, "    {row:?},\n")?;
         }
         write!(f, "]")
