@@ -37,7 +37,7 @@ fn dot_product_of_orthogonal_vectors_is_zero() {
 #[test]
 fn dot_product_of_zero_vector_is_zero() {
     let a = Vector::<i32, 3>::from([1, 2, 3]);
-    let b = Vector::<i32, 3>::zeros();
+    let b = Vector::<i32, 3>::ZEROS;
 
     assert_eq!(a.dot(b), 0);
 }
@@ -60,7 +60,7 @@ fn magnitude_squared_works_for_four_dimensions() {
 
 #[test]
 fn magnitude_squared_of_zero_vector_is_zero() {
-    let v = Vector::<i32, 3>::zeros();
+    let v = Vector::<i32, 3>::ZEROS;
 
     assert_eq!(v.magnitude_squared(), 0);
 }

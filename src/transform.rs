@@ -1,7 +1,5 @@
 use crate::prelude::*;
 
-type Vector3<T> = Vector<T, 3>;
-
 pub trait Transformation {
     type Float: Float;
     fn translate(&mut self, location: Vector3<Self::Float>) {
@@ -19,7 +17,7 @@ pub trait Transformation {
     }
 
     fn transform_mut(&mut self) -> &mut Transform<Self::Float>;
-    fn transform(&self) -> &Transform<Self::Float>;
+    fn transform(&self) -> Transform<Self::Float>;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -31,7 +29,7 @@ pub struct Transform<F: Float> {
 
 impl<F: Float> Default for Transform<F> {
     fn default() -> Self {
-        Self::new(Vector3::zeros(), Vector3::zeros(), Vector3::ones())
+        Self::new(Vector3::ZEROS, Vector3::ZEROS, Vector3::ONES)
     }
 }
 
@@ -56,7 +54,7 @@ impl<F: Float> Transformation for Transform<F> {
     }
 
     fn rotate(&mut self, angle: Self::Float, axis: Vector3<Self::Float>) {
-        self.rotation = axis.normalized() * angle;
+        self.rotation = axis.normalized_or_zero() * angle
     }
 
     fn model_matrix(&self) -> SquareMatrix<Self::Float, 4> {
@@ -65,8 +63,8 @@ impl<F: Float> Transformation for Transform<F> {
             * Matrix::new_scaling(self.scale)
     }
 
-    fn transform(&self) -> &Transform<Self::Float> {
-        self
+    fn transform(&self) -> Transform<Self::Float> {
+        *self
     }
 
     fn transform_mut(&mut self) -> &mut Transform<Self::Float> {

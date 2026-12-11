@@ -12,22 +12,11 @@ where
 }
 
 impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
+    pub const ONES: Self = Matrix { inner: [[N::ONE; C]; R] };
+    pub const ZEROS: Self = Matrix { inner: [[N::ZERO; C]; R] };
+
     pub const fn from_array(inner: [[N; C]; R]) -> Matrix<N, R, C> {
         Matrix { inner }
-    }
-
-    /// Creates a new matrix with all entries equals to one
-    pub const fn ones() -> Matrix<N, R, C> {
-        Matrix {
-            inner: [[N::ONE; C]; R],
-        }
-    }
-
-    /// Creates a new matrix with all entries equals to zero
-    pub const fn zeros() -> Matrix<N, R, C> {
-        Matrix {
-            inner: [[N::ZERO; C]; R],
-        }
     }
 
     pub fn transpose(self) -> Matrix<N, C, R> {
@@ -93,7 +82,7 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
     /// Creates a new square matrix with the main diagonal values are equal to one and the rest is
     /// zero
     pub fn identity() -> Self {
-        let mut matrix = Self::zeros();
+        let mut matrix = Self::ZEROS;
 
         let mut i = 0;
         for rows in &mut matrix.inner {
@@ -177,7 +166,7 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
     }
 }
 
-#[cfg(feature = "transformation")]
+#[cfg(feature = "transform")]
 impl<F: Float> SquareMatrix<F, 4> {
     #[rustfmt::skip]
     pub fn new_translation(translation: Vector<F, 3>) -> Self {
@@ -232,27 +221,31 @@ impl<F: Float> SquareMatrix<F, 4> {
     #[rustfmt::skip]
     pub fn new_rotation_z(angle: F) -> Self {
         Self::from_array([
-            [angle.cosf(),  -angle.sinf(), F::ZERO, F::ZERO],
-            [angle.sinf(),  angle.cosf(),  F::ZERO, F::ZERO],
-            [F::ZERO,       F::ZERO,       F::ONE,  F::ZERO],
-            [F::ZERO,       F::ZERO,       F::ZERO, F::ONE],
+            [angle.cosf(), -angle.sinf(), F::ZERO, F::ZERO],
+            [angle.sinf(), angle.cosf(),  F::ZERO, F::ZERO],
+            [F::ZERO,      F::ZERO,       F::ONE,  F::ZERO],
+            [F::ZERO,      F::ZERO,       F::ZERO, F::ONE],
         ])
     }
 
     #[rustfmt::skip]
-    pub fn new_rotation(axis: Vector<F, 3>) -> Self {
+    pub fn new_rotation(mut axis: Vector<F, 3>) -> Self {
         let angle = axis.magnitude();
-        let axis = axis.normalized();
+        if angle == F::ZERO {
+            return Matrix::identity()
+        }
+
+        axis = axis.normalized();
         let (ax, ay, az) = axis.xyz();
         let c = angle.cosf();
         let s = angle.sinf();
         let t = F::ONE - c;
 
         Matrix::from_array([
-            [t * ax * ax + c,      t * ax * ay - s * az, t * ax * az + s * ay ,      F::ZERO], 
-            [t * ax * ay - s * az, t * ay * ay + c,      t * ay * az - s * ax,       F::ZERO],
-            [t * az - s * ay,      t * ay * az + s * ax, t * ax * ax + c,            F::ZERO],
-            [F::ZERO,              F::ZERO,              F::ZERO,                    F::ONE],
+            [t * ax * ax + c,      t * ax * ay - s * az, t * ax * az + s * ay, F::ZERO], 
+            [t * ax * ay - s * az, t * ay * ay + c,      t * ay * az - s * ax, F::ZERO],
+            [t * az - s * ay,      t * ay * az + s * ax, t * ax * ax + c,      F::ZERO],
+            [F::ZERO,              F::ZERO,              F::ZERO,              F::ONE],
         ])
     }
 }
@@ -272,7 +265,7 @@ impl<N: Number, const R: usize, const C: usize> From<Matrix<N, R, C>> for [[N; C
 impl<const R: usize, const C: usize, N: Number> Add for Matrix<N, R, C> {
     type Output = Matrix<N, R, C>;
     fn add(self, rhs: Self) -> Self::Output {
-        let mut new_matrix = Matrix::zeros();
+        let mut new_matrix = Matrix::ZEROS;
         for (i, (a, b)) in self.into_iter().zip(rhs).enumerate() {
             new_matrix[i] = a + b;
         }
@@ -289,7 +282,7 @@ impl<const R: usize, const C: usize, N: Number> AddAssign for Matrix<N, R, C> {
 impl<const R: usize, const C: usize, N: Number> Sub for Matrix<N, R, C> {
     type Output = Matrix<N, R, C>;
     fn sub(self, rhs: Self) -> Self::Output {
-        let mut new_matrix = Matrix::zeros();
+        let mut new_matrix = Matrix::ZEROS;
         for (i, (a, b)) in self.into_iter().zip(rhs).enumerate() {
             new_matrix[i] = a - b;
         }
@@ -327,7 +320,7 @@ where
 {
     type Output = Matrix<T, M, P>;
     fn mul(self, rhs: Matrix<T, N, P>) -> Self::Output {
-        let mut new_matrix = Matrix::zeros();
+        let mut new_matrix = Matrix::ZEROS;
         let mut index = 0;
 
         for i in 1..=M {
@@ -428,12 +421,70 @@ impl<'a, const R: usize, const C: usize, N: Number> IntoIterator for &'a mut Mat
     }
 }
 
-impl<N: Number, const R: usize, const C: usize> core::fmt::Display for Matrix<N, R, C> {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(f, "[\n")?;
-        for row in self.inner {
-            write!(f, "    {row:?},\n")?;
+
+impl<T, const R: usize, const C: usize> core::fmt::Display for Matrix<T, R, C>
+where T: Number + core::fmt::Display
+{
+            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+                #[cfg(feature = "std")]
+                fn val_width<T: Number + core::fmt::Display>(val: &T, f: &mut core::fmt::Formatter<'_>) -> usize {
+                    match f.precision() {
+                        Some(precision) => format!("{val:.precision$}")
+                            .chars()
+                            .count(),
+                        None => format!("{val}").chars().count(),
+                    }
+                }
+
+                #[cfg(not(feature = "std"))]
+                fn val_width<T: Number+ core::fmt::Display>(_: &T, _: &mut core::fmt::Formatter<'_>) -> usize {
+                    4
+                }
+
+                if R == 0 || C == 0 {
+                    return write!(f, "[ ]");
+                }
+
+                let mut max_length = 0;
+
+                for i in 0..R {
+                    for j in 0..C {
+                        max_length = crate::max(max_length, val_width(&self[(i, j)], f));
+                    }
+                }
+
+                let max_length_with_space = max_length + 1;
+
+                writeln!(f)?;
+                writeln!(
+                    f,
+                    "  ┌ {:>width$} ┐",
+                    "",
+                    width = max_length_with_space * C - 1
+                )?;
+
+                for i in 0..R {
+                    write!(f, "  │")?;
+                    for j in 0..C {
+                        let number_length = val_width(&self[(i, j)], f) + 1;
+                        let pad = max_length_with_space - number_length;
+                        write!(f, " {:>thepad$}", "", thepad = pad)?;
+                        match f.precision() {
+                            Some(precision) => {
+                                write!(f, "{:>precision$}", self[(i, j)])?
+                            }
+                            None => write!(f, "{}", self[(i, j)])?,
+                        }
+                    }
+                    writeln!(f, " │")?;
+                }
+
+                writeln!(
+                    f,
+                    "  └ {:>width$} ┘",
+                    "",
+                    width = max_length_with_space * C - 1
+                )?;
+                writeln!(f)
+            }
         }
-        write!(f, "]")
-    }
-}

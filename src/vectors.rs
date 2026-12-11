@@ -10,82 +10,148 @@ impl<const S: usize, N: Number> Vector<N, S> {
         Vector::from_array([[val]; S])
     }
 
-    pub fn dot(&self, rhs: Self) -> N {
-        dot(self.nth_column_copied(1), rhs.nth_column_copied(1))
+    pub fn dot(self, rhs: Self) -> N {
+        dot(self, rhs)
     }
 
-    pub fn magnitude_squared(&self) -> N {
-        self.into_iter().map(|&x| x * x).sum()
+    pub fn magnitude_squared(self) -> N {
+        magnitude_squared(self)
     }
 
-    pub fn length_squared(&self) -> N {
-        self.magnitude_squared()
+    pub fn length_squared(self) -> N {
+        magnitude_squared(self)
+    }
+
+    pub fn distance_squared(self, target: Self) -> N {
+        distance_squared(self, target)
     }
 }
 
 #[cfg(feature = "std")]
 impl<const S: usize, F: Float> Vector<F, S> {
-    pub fn magnitude(&self) -> F {
-        F::sqrtf(self.magnitude_squared())
+    pub fn magnitude(self) -> F {
+        magnitude(self)
     }
 
-    pub fn length(&self) -> F {
-        self.magnitude()
+    pub fn length(self) -> F {
+        magnitude(self)
     }
 
-    pub fn normalized(&self) -> Self {
-        *self / self.magnitude()
+    /// # Safety
+    /// Make sure [`Vector::magnitude`] returns a none-zero value
+    /// otherwise the vector gets "poisened" with `NaN`
+    /// Try using one of these methods instead:
+    /// - [`Self::try_normalized`]
+    /// - [`Self::normalized_or`]
+    /// - [`Self::normalized_or_self`]
+    /// - [`Self::normalized_or_zero`]
+    pub fn normalized(self) -> Self {
+        normalize(self)
     }
 
-    pub fn distance(&self, target: Self) -> F {
-        let mut sum = F::ZERO;
+    pub fn try_normalized(self) -> Option<Self> {
+        try_normalized(self)
+    }
 
-        for (&x, y) in self.into_iter().zip(target) {
-            let dist = x - y;
-            let squared = dist * dist;
-            sum += squared
+    pub fn normalized_or(self, fallback: Self) -> Self {
+        normalized_or(self, fallback)
+    }
+
+    pub fn normalized_or_zero(self) -> Self {
+        normalized_or_zero(self)
+    }
+
+    pub fn normalized_or_self(self) -> Self {
+        normalized_or(self, self)
+    }
+
+    pub fn distance(self, target: Self) -> F {
+        distance(self, target)
+    }
+}
+
+vector_impl!(
+    {
+        Dimension: 2,
+        Consts: {
+            X = Vector2::from_array([[N::ONE], [N::ZERO]]);
+            Y = Vector2::from_array([[N::ZERO], [N::ONE]]);
+        }
+        Methods: {
+            upgrade(&self, z: N) -> Vector3<N> {
+                Vector3::from_array([[self[0]], [self[1]], [z]])
+            }
+
+            cross(&self, rhs: Self) -> N {
+                cross2d(*self, rhs)
+            }
+
+            xy(&self) -> (N, N) {
+                (self[0], self[1])
+            }
+        }
+        ConstMethods: {
+            const new(x: N, y: N) -> Self {
+                Vector::from_array([[x], [y]])
+            }
+        }
+    }
+    {
+        Dimension: 3,
+        Consts: {
+            X = Vector3::from_array([[N::ONE], [N::ZERO], [N::ZERO]]);
+            Y = Vector3::from_array([[N::ZERO], [N::ONE], [N::ZERO]]);
+            Z = Vector3::from_array([[N::ZERO], [N::ZERO], [N::ONE]]);
+        }
+        Methods: {
+            upgrade(&self, w: N) -> Vector4<N> {
+                Vector4::from_array([[self[0]], [self[1]], [self[2]], [w]])
+            }
+
+            truncate(&self) -> Vector2<N> {
+                Vector2::from_array([[self[0]],[self[1]]])
+            }
+
+            xyz(&self) -> (N, N, N) {
+                (self[0], self[1], self[2])
+            }
+        }
+        ConstMethods: {
+            const new(x: N, y: N, z: N) -> Self {
+                Vector::from_array([[x], [y], [z]])
+            }
         }
 
-        sum.sqrtf()
     }
-}
+    {
+        Dimension: 4,
+        Consts: {
+            X = Vector4::from_array([[N::ONE], [N::ZERO], [N::ZERO], [N::ZERO]]);
+            Y = Vector4::from_array([[N::ZERO], [N::ONE], [N::ZERO], [N::ZERO]]);
+            Z = Vector4::from_array([[N::ZERO], [N::ZERO], [N::ONE], [N::ZERO]]);
+            W = Vector4::from_array([[N::ZERO], [N::ZERO], [N::ZERO], [N::ONE]]);
+        }
+        Methods: {
+            truncate(&self) -> Vector3<N> {
+                Vector3::from_array([[self[0]], [self[1]], [self[2]]])
+            }
 
-/// 2D Vector methods
-impl<N: Number> Vector<N, 2> {
-    pub fn cross(&self, rhs: Self) -> N {
-        let (x, y) = self.xy();
-        let a = [x, y];
-        let (x, y) = rhs.xy();
-        let b = [x, y];
 
-        cross2d(a, b)
+            xyzw(&self) -> (N, N, N, N) {
+                (self[0], self[1], self[2], self[3])
+            }
+        }
+        ConstMethods: {
+            const new(x: N, y: N, z: N, w: N) -> Self {
+                Vector::from_array([[x], [y], [z], [w]])
+            }
+        }
     }
-
-    pub fn xy(&self) -> (N, N) {
-        (self[0], self[1])
-    }
-}
-
-/// 3D Vector methods
-impl<N: Number> Vector<N, 3> {
-    pub fn cross(&self, rhs: Self) -> Self {
-        cross3d(self.nth_column_copied(1), rhs.nth_column_copied(1)).into()
-    }
-
-    pub fn xyz(&self) -> (N, N, N) {
-        (self[0], self[1], self[2])
-    }
-}
-
-impl<N: Number> Vector<N, 4> {
-    pub fn xyzw(&self) -> (N, N, N, N) {
-        (self[0], self[1], self[2], self[3])
-    }
-}
+);
 
 impl<N: Number, const S: usize> From<[N; S]> for Vector<N, S> {
     fn from(value: [N; S]) -> Self {
-        let mut vec = Vector::zeros();
+        let mut vec = Vector::ZEROS;
         for i in 0..S {
             vec[i] = value[i]
         }

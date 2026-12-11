@@ -15,10 +15,14 @@ pub type Matrix4<T> = SquareMatrix<T, 4>;
 pub type FVector<const S: usize> = Vector<f32, S>;
 pub type DVector<const S: usize> = Vector<f64, S>;
 
-pub type Vector2 = Vector<f64, 2>;
-pub type Vector3 = Vector<f64, 3>;
-pub type Vector4 = Vector<f64, 4>;
+pub type Vector2<N> = Vector<N, 2>;
+pub type Vector3<N> = Vector<N, 3>;
+pub type Vector4<N> = Vector<N, 4>;
 
-pub type FVector2 = Vector<f32, 2>;
-pub type FVector3 = Vector<f32, 3>;
-pub type FVector4 = Vector<f32, 4>;
+pub type FVector2 = Vector2<f32>;
+pub type FVector3 = Vector3<f32>;
+pub type FVector4 = Vector4<f32>;
+
+pub type DVector2 = Vector2<f64>;
+pub type DVector3 = Vector3<f64>;
+pub type DVector4 = Vector4<f64>;

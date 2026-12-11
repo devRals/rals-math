@@ -37,7 +37,7 @@ fn dot_product_of_orthogonal_vectors_is_zero() {
 #[test]
 fn dot_product_of_zero_vector_is_zero() {
     let a = Vector::<i32, 3>::from([1, 2, 3]);
-    let b = Vector::<i32, 3>::zeros();
+    let b = Vector::<i32, 3>::ZEROS;
 
     assert_eq!(a.dot(b), 0);
 }
@@ -60,7 +60,7 @@ fn magnitude_squared_works_for_four_dimensions() {
 
 #[test]
 fn magnitude_squared_of_zero_vector_is_zero() {
-    let v = Vector::<i32, 3>::zeros();
+    let v = Vector::<i32, 3>::ZEROS;
 
     assert_eq!(v.magnitude_squared(), 0);
 }
@@ -166,7 +166,7 @@ fn identity_on_left_preserves_matrix() {
 fn multiplication_by_zero_returns_zero_matrix() {
     let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
 
-    assert_eq!((m * Matrix::zeros()).as_array(), [[0, 0], [0, 0]]);
+    assert_eq!((m * Matrix::ZEROS).as_array(), [[0, 0], [0, 0]]);
 }
 
 #[test]
@@ -182,14 +182,14 @@ fn multiplying_rectangular_matrix_by_identity_preserves_it() {
 fn addition_with_zero_preserves_matrix() {
     let m = Matrix::<i32, 2, 3>::from_array([[1, 2, 3], [4, 5, 6]]);
 
-    assert_eq!(m + Matrix::zeros(), m);
+    assert_eq!(m + Matrix::ZEROS, m);
 }
 
 #[test]
 fn subtraction_of_matrix_from_itself_returns_zero() {
     let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
 
-    assert_eq!(m - m, Matrix::zeros());
+    assert_eq!(m - m, Matrix::ZEROS);
 }
 
 #[test]
@@ -203,7 +203,7 @@ fn multiplication_by_one_preserves_matrix() {
 fn multiplication_by_zero_returns_zero() {
     let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
 
-    assert_eq!(m * 0, Matrix::zeros());
+    assert_eq!(m * 0, Matrix::ZEROS);
 }
 
 // --- More matrix multiplication cases ---

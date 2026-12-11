@@ -4,8 +4,11 @@ pub use crate::number::*;
 pub use crate::types::*;
 pub use crate::vectors::*;
 
-#[cfg(feature = "transformation")]
-pub use crate::transformation::*;
+#[cfg(feature = "transform")]
+pub use crate::transform::*;
+
+#[cfg(feature = "cam")]
+pub use crate::camera::*;
 
 use core::iter::Sum;
 use core::ops::*;
@@ -23,9 +26,4 @@ pub trait Scalar:
     + PartialEq
     + Sum
 {
-}
-
-pub trait AsArray {
-    type Inner;
-    fn as_array<const N: usize>(self) -> [Self::Inner; N];
 }

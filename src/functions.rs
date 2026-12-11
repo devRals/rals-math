@@ -1,5 +1,12 @@
 use crate::prelude::*;
 
+pub fn max<N: Number>(a: N, b: N) -> N {
+    if a > b { a } else { b }
+}
+pub fn min<N: Number>(a: N, b: N) -> N {
+    if a < b { a } else { b }
+}
+
 pub fn abs<N: Number>(x: N) -> N {
     if x < N::ZERO { N::ZERO - x } else { x }
 }
@@ -19,9 +26,9 @@ where
     T: Number,
     V: Into<Vector<T, 2>>,
 {
-    let a = a.into().nth_column_copied(1);
-    let b = b.into().nth_column_copied(1);
-    determinant([a, b])
+    let (ax, ay) = a.into().xy();
+    let (bx, by) = b.into().xy();
+    ax * by - ay * bx
 }
 
 pub fn cross3d<T, V>(a: V, b: V) -> V
@@ -83,7 +90,7 @@ where
     M2: From<Matrix<N, C, R>>,
 {
     let mat = mat.into();
-    let mut result: Matrix<N, C, R> = Matrix::zeros();
+    let mut result: Matrix<N, C, R> = Matrix::ZEROS;
 
     for i in 0..R {
         for j in 0..C {
@@ -94,17 +101,17 @@ where
     result.into()
 }
 
-pub const fn vec2<N: Number>(a: N, b: N) -> Vector<N, 2> {
+pub const fn vec2<N: Number>(a: N, b: N) -> Vector2<N> {
     Vector::from_array([[a], [b]])
 }
-pub const fn vec3<N: Number>(a: N, b: N, c: N) -> Vector<N, 3> {
+pub const fn vec3<N: Number>(a: N, b: N, c: N) -> Vector3<N> {
     Vector::from_array([[a], [b], [c]])
 }
-pub const fn vec4<N: Number>(a: N, b: N, c: N, d: N) -> Vector<N, 4> {
+pub const fn vec4<N: Number>(a: N, b: N, c: N, d: N) -> Vector4<N> {
     Vector::from_array([[a], [b], [c], [d]])
 }
 
-pub fn mat2<N, V>(a: V, b: V) -> SquareMatrix<N, 2>
+pub fn mat2<N, V>(a: V, b: V) -> Matrix2<N>
 where
     N: Number,
     V: Into<Vector<N, 2>>,
@@ -113,7 +120,7 @@ where
     let b = b.into().nth_column_copied(1);
     SquareMatrix::from_array([a, b])
 }
-pub fn mat3<N, V>(a: V, b: V, c: V) -> SquareMatrix<N, 3>
+pub fn mat3<N, V>(a: V, b: V, c: V) -> Matrix3<N>
 where
     N: Number,
     V: Into<Vector<N, 3>>,
@@ -123,7 +130,7 @@ where
     let c = c.into().nth_column_copied(1);
     SquareMatrix::from_array([a, b, c])
 }
-pub fn mat4<N, V>(a: V, b: V, c: V, d: V) -> SquareMatrix<N, 4>
+pub fn mat4<N, V>(a: V, b: V, c: V, d: V) -> Matrix4<N>
 where
     N: Number,
     V: Into<Vector<N, 4>>,
@@ -134,6 +141,153 @@ where
     let d = d.into().nth_column_copied(1);
     SquareMatrix::from_array([a, b, c, d])
 }
+pub fn magnitude_squared<F, V, const S: usize>(v: V) -> F
+where
+    F: Number,
+    V: Into<Vector<F, S>>,
+{
+    v.into().into_iter().map(|x| x * x).sum()
+}
+
+pub fn distance_squared<N, V, const S: usize>(from: V, target: V) -> N
+where
+    N: Number,
+    V: Into<Vector<N, S>> + From<Vector<N, S>>,
+{
+    let mut sum = N::ZERO;
+
+    for (x, y) in from.into().into_iter().zip(target.into()) {
+        let dist = x - y;
+        let squared = dist * dist;
+        sum += squared;
+    }
+
+    sum
+}
+
+#[cfg(feature = "std")]
+pub fn magnitude<F, V, const S: usize>(v: V) -> F
+where
+    F: Float,
+    V: Into<Vector<F, S>>,
+{
+    F::sqrtf(magnitude_squared(v))
+}
+
+#[cfg(feature = "std")]
+pub fn length<F, V, const S: usize>(v: V) -> F
+where
+    F: Float,
+    V: Into<Vector<F, S>>,
+{
+    magnitude(v)
+}
+
+#[cfg(feature = "std")]
+pub fn distance<F, V, const S: usize>(from: V, target: V) -> F
+where
+    F: Float,
+    V: Into<Vector<F, S>> + From<Vector<F, S>>,
+{
+    F::sqrtf(distance_squared(from, target))
+}
+
+/// # Safety
+/// Make sure [`Vector::magnitude`] returns a none-zero value
+/// otherwise the vector gets "poisened" with `NaN`
+/// Try using one of these methods instead:
+/// - [`try_normalized`]
+/// - [`normalized_or`]
+/// - [`normalized_or_self`]
+/// - [`normalized_or_zero`]
+#[cfg(feature = "std")]
+pub fn normalize<F, V, const S: usize>(v: V) -> V
+where
+    F: Float,
+    V: Into<Vector<F, S>> + From<Vector<F, S>>,
+{
+    let v = v.into();
+    (v / magnitude(v)).into()
+}
+
+#[cfg(feature = "std")]
+pub fn try_normalized<F, V, const S: usize>(v: V) -> Option<V>
+where
+    F: Float,
+    V: Into<Vector<F, S>> + From<Vector<F, S>>,
+{
+    let v = v.into();
+    let mag = v.magnitude();
+    if mag == F::ZERO {
+        None
+    } else {
+        Some((v / mag).into())
+    }
+}
+
+#[cfg(feature = "std")]
+pub fn normalized_or<F, V, const S: usize>(v: V, fallback: V) -> V
+where
+    F: Float,
+    V: Into<Vector<F, S>> + From<Vector<F, S>>,
+{
+    try_normalized(v).unwrap_or(fallback)
+}
+
+#[cfg(feature = "std")]
+pub fn normalized_or_zero<F, V, const S: usize>(v: V) -> V
+where
+    F: Float,
+    V: Into<Vector<F, S>> + From<Vector<F, S>>,
+{
+    try_normalized(v).unwrap_or(Vector::ZEROS.into())
+}
+
+#[cfg(feature = "cam")]
+mod cam_functions {
+    use crate::prelude::*;
+
+    #[rustfmt::skip]
+    pub fn look_at_lh<F, V>(eye: V, target: V, up: V) -> Matrix4<F>
+    where
+        F: Float,
+        V: Into<Vector3<F>>,
+    {
+        let (eye, target, world_up) = (eye.into(), target.into(), up.into());
+        let front = (target - eye).normalized_or(-Vector3::Z);
+        let right = cross3d(world_up, front).normalized_or(Vector3::X);
+        let up = cross3d(right, front);
+
+        Matrix::from_array([
+            [right[0], right[1], right[2], -dot(right, eye)],
+            [up[0],    up[1],    up[2],    -dot(up, eye)],
+            [front[0], front[1], front[2], -dot(front, eye)],
+            [F::ZERO,  F::ZERO,  F::ZERO,   F::ONE],
+        ])
+    }
+
+    #[rustfmt::skip]
+    pub fn look_at_rh<F, V>(eye: V, target: V, up: V) -> Matrix4<F>
+    where
+        F: Float,
+        V: Into<Vector3<F>>,
+    {
+        let (eye, target, world_up) = (eye.into(), target.into(), up.into());
+        let back = (eye - target).normalized_or(Vector3::Z);
+        let right = cross3d(world_up, back).normalized_or(Vector3::X);
+        let up = cross3d(back, right);
+
+        Matrix::from_array([
+            [right[0], right[1], right[2], -dot(right, eye)],
+            [up[0],    up[1],    up[2],    -dot(up, eye)],
+            [back[0],  back[1],  back[2],  -dot(back, eye)],
+            [F::ZERO,  F::ZERO,  F::ZERO,   F::ONE],
+        ])
+    }
+}
+
+#[cfg(feature = "cam")]
+pub use cam_functions::*;
 
 pub(crate) mod helpers {
     pub fn next_permutation<const S: usize>(permutation: &mut [usize; S]) -> bool {

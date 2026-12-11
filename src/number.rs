@@ -23,11 +23,13 @@ macro_rules! impl_number {
 }
 
 impl_number!(
+    isize; usize;
     i8; i16; i32; i64; i128;
     u8; u16; u32; u64; u128;
     f32; f64
 );
 
+impl SignedNumber for isize {}
 impl SignedNumber for i8 {}
 impl SignedNumber for i16 {}
 impl SignedNumber for i32 {}
@@ -39,6 +41,7 @@ impl SignedNumber for f64 {}
 
 #[cfg(feature = "std")]
 pub trait Float: Number + SignedNumber {
+    fn inverse(self) -> Self;
     fn sqrtf(self) -> Self;
     fn hypotf(self, other: Self) -> Self;
     fn sinf(self) -> Self;
@@ -52,6 +55,7 @@ pub trait Float: Number + SignedNumber {
 macro_rules! impl_float {
     ($($t:ty),*) => {$(
         impl Float for $t {
+            fn inverse(self) -> Self { <$t>::recip(self) }
             fn sqrtf(self) -> Self { <$t>::sqrt(self) }
             fn sinf(self) -> Self { <$t>::sin(self) }
             fn cosf(self) -> Self { <$t>::cos(self) }
