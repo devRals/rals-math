@@ -116,30 +116,35 @@ where
     N: Number,
     V: Into<Vector<N, 2>>,
 {
-    let a = a.into().nth_column_copied(1);
-    let b = b.into().nth_column_copied(1);
-    SquareMatrix::from_array([a, b])
+    let a = a.into();
+    let b = b.into();
+    SquareMatrix::from_array([[a[0], a[1]], [b[0], b[2]]])
 }
 pub fn mat3<N, V>(a: V, b: V, c: V) -> Matrix3<N>
 where
     N: Number,
     V: Into<Vector<N, 3>>,
 {
-    let a = a.into().nth_column_copied(1);
-    let b = b.into().nth_column_copied(1);
-    let c = c.into().nth_column_copied(1);
-    SquareMatrix::from_array([a, b, c])
+    let a = a.into();
+    let b = b.into();
+    let c = c.into();
+    SquareMatrix::from_array([[a[0], a[1], a[2]], [b[0], b[1], b[2]], [c[0], c[1], c[2]]])
 }
 pub fn mat4<N, V>(a: V, b: V, c: V, d: V) -> Matrix4<N>
 where
     N: Number,
     V: Into<Vector<N, 4>>,
 {
-    let a = a.into().nth_column_copied(1);
-    let b = b.into().nth_column_copied(1);
-    let c = c.into().nth_column_copied(1);
-    let d = d.into().nth_column_copied(1);
-    SquareMatrix::from_array([a, b, c, d])
+    let a = a.into();
+    let b = b.into();
+    let c = c.into();
+    let d = d.into();
+    SquareMatrix::from_array([
+        [a[0], a[1], a[2], a[0]],
+        [b[0], b[1], b[2], b[1]],
+        [c[0], c[1], c[2], c[2]],
+        [d[0], d[1], d[2], d[3]],
+    ])
 }
 pub fn magnitude_squared<F, V, const S: usize>(v: V) -> F
 where
@@ -193,7 +198,7 @@ where
 }
 
 /// # Safety
-/// Make sure [`Vector::magnitude`] returns a none-zero value
+/// Make sure [`magnitude`] returns a none-zero value
 /// otherwise the vector gets "poisened" with `NaN`
 /// Try using one of these methods instead:
 /// - [`try_normalized`]
@@ -254,9 +259,9 @@ mod cam_functions {
         V: Into<Vector3<F>>,
     {
         let (eye, target, world_up) = (eye.into(), target.into(), up.into());
-        let front = (target - eye).normalized_or(-Vector3::Z);
+        let front = (target - eye).normalized_or(Vector3::Z);
         let right = cross3d(world_up, front).normalized_or(Vector3::X);
-        let up = cross3d(right, front);
+        let up = cross3d(front, right);
 
         Matrix::from_array([
             [right[0], right[1], right[2], -dot(right, eye)],
@@ -282,6 +287,60 @@ mod cam_functions {
             [up[0],    up[1],    up[2],    -dot(up, eye)],
             [back[0],  back[1],  back[2],  -dot(back, eye)],
             [F::ZERO,  F::ZERO,  F::ZERO,   F::ONE],
+        ])
+    }
+
+    #[rustfmt::skip]
+    pub fn perspective_lh_no<F: Float>(aspect: F, fov: F, near: F, far: F) -> Matrix4<F>
+    {
+        let two = F::from(2);
+        let tan_half_fov = (fov / two).tanf();
+
+        Matrix4::from_array([
+            [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                     F::ZERO                           ],
+            [F::ZERO,                          F::ONE / tan_half_fov, F::ZERO,                     F::ZERO                           ],
+            [F::ZERO,                          F::ZERO,               (far + near) / (far - near), -(two * far * near) / (far - near)],
+            [F::ZERO,                          F::ZERO,               F::ONE,                      F::ZERO                           ]
+        ])
+    }
+
+    #[rustfmt::skip]
+    pub fn perspective_lh_zo<F: Float>(aspect: F, fov: F, near: F, far: F) -> Matrix4<F>
+    {
+        let two = F::from(2);
+        let tan_half_fov = (fov / two).tanf();
+
+        Matrix4::from_array([
+            [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                     F::ZERO                     ],
+            [F::ZERO,                          F::ONE / tan_half_fov, F::ZERO,                     F::ZERO                     ], 
+            [F::ZERO,                          F::ZERO,               far / (far - near),          -(far * near) / (far - near)],
+            [F::ZERO,                          F::ZERO,               F::ONE,                      F::ZERO                     ]
+        ])
+    }
+
+    #[rustfmt::skip]
+    pub fn perspective_rh_no<F: Float>(aspect: F, fov: F, near: F, far: F) -> Matrix4<F> {
+        let two = F::from(2);
+        let tan_half_fov = (fov / two).tanf();
+
+        Matrix4::from_array([
+            [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                      F::ZERO                           ],
+            [F::ZERO,                          F::ONE / tan_half_fov, F::ZERO,                      F::ZERO                           ], 
+            [F::ZERO,                          F::ZERO,               -(far + near) / (far - near), -(two * far * near) / (far - near)],
+            [F::ZERO,                          F::ZERO,               -F::ONE,                      F::ZERO                           ]
+        ])
+    }
+
+    #[rustfmt::skip]
+    pub fn perspective_rh_zo<F: Float>(aspect: F, fov: F, near: F, far: F) -> Matrix4<F> {
+        let two = F::from(2);
+        let tan_half_fov = (fov / two).tanf();
+
+        Matrix4::from_array([
+            [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                      F::ZERO           ],
+            [F::ZERO,                          F::ONE / tan_half_fov, F::ZERO,                      F::ZERO           ], 
+            [F::ZERO,                          F::ZERO,               far / (near - far), -(far * near) / (far - near)],
+            [F::ZERO,                          F::ZERO,               -F::ONE,                      F::ZERO           ]
         ])
     }
 }

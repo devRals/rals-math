@@ -40,7 +40,7 @@ impl SignedNumber for f32 {}
 impl SignedNumber for f64 {}
 
 #[cfg(feature = "std")]
-pub trait Float: Number + SignedNumber {
+pub trait Float: Number + SignedNumber + From<f32> + From<i16> {
     fn inverse(self) -> Self;
     fn sqrtf(self) -> Self;
     fn hypotf(self, other: Self) -> Self;

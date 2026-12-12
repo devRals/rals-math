@@ -6,8 +6,8 @@ description = "Yet another linear algebra math library"
 license = "MIT"
 
 [features]
-default = ["full"]
+default = ["std"]
 std = []
 transform = ["std"]
-cam = ["transform"]
+cam = ["std"]
 full = ["std", "transform", "cam"]

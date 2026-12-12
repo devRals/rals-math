@@ -12,8 +12,12 @@ where
 }
 
 impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
-    pub const ONES: Self = Matrix { inner: [[N::ONE; C]; R] };
-    pub const ZEROS: Self = Matrix { inner: [[N::ZERO; C]; R] };
+    pub const ONES: Self = Matrix {
+        inner: [[N::ONE; C]; R],
+    };
+    pub const ZEROS: Self = Matrix {
+        inner: [[N::ZERO; C]; R],
+    };
 
     pub const fn from_array(inner: [[N; C]; R]) -> Matrix<N, R, C> {
         Matrix { inner }
@@ -68,12 +72,12 @@ impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
         }
     }
 
-    pub const fn as_ptr(&self) -> *const [N; C] {
-        self.inner.as_ptr()
+    pub const fn as_ptr(&self) -> *const N {
+        self.inner.as_flattened().as_ptr()
     }
 
-    pub const fn as_mut_ptr(&mut self) -> *mut [N; C] {
-        self.inner.as_mut_ptr()
+    pub const fn as_mut_ptr(&mut self) -> *mut N {
+        self.inner.as_flattened_mut().as_mut_ptr()
     }
 }
 
@@ -84,18 +88,8 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
     pub fn identity() -> Self {
         let mut matrix = Self::ZEROS;
 
-        let mut i = 0;
-        for rows in &mut matrix.inner {
-            let mut j = 0;
-            for val in rows {
-                if i == j {
-                    *val = N::ONE;
-                }
-
-                j += 1;
-            }
-
-            i += 1;
+        for i in 0..S {
+            matrix[(i, i)] = N::ONE;
         }
 
         matrix
@@ -242,10 +236,10 @@ impl<F: Float> SquareMatrix<F, 4> {
         let t = F::ONE - c;
 
         Matrix::from_array([
-            [t * ax * ax + c,      t * ax * ay - s * az, t * ax * az + s * ay, F::ZERO], 
-            [t * ax * ay - s * az, t * ay * ay + c,      t * ay * az - s * ax, F::ZERO],
-            [t * az - s * ay,      t * ay * az + s * ax, t * ax * ax + c,      F::ZERO],
-            [F::ZERO,              F::ZERO,              F::ZERO,              F::ONE],
+            [t*ax*ax + c,     t*ax*ay - s*az,  t*ax*az + s*ay, F::ZERO],
+            [t*ax*ay + s*az,  t*ay*ay + c,     t*ay*az - s*ax, F::ZERO],
+            [t*ax*az - s*ay,  t*ay*az + s*ax,  t*az*az + c,    F::ZERO],
+            [F::ZERO,         F::ZERO,         F::ZERO,        F::ONE],
         ])
     }
 }
@@ -421,70 +415,74 @@ impl<'a, const R: usize, const C: usize, N: Number> IntoIterator for &'a mut Mat
     }
 }
 
-
 impl<T, const R: usize, const C: usize> core::fmt::Display for Matrix<T, R, C>
-where T: Number + core::fmt::Display
+where
+    T: Number + core::fmt::Display,
 {
-            fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-                #[cfg(feature = "std")]
-                fn val_width<T: Number + core::fmt::Display>(val: &T, f: &mut core::fmt::Formatter<'_>) -> usize {
-                    match f.precision() {
-                        Some(precision) => format!("{val:.precision$}")
-                            .chars()
-                            .count(),
-                        None => format!("{val}").chars().count(),
-                    }
-                }
-
-                #[cfg(not(feature = "std"))]
-                fn val_width<T: Number+ core::fmt::Display>(_: &T, _: &mut core::fmt::Formatter<'_>) -> usize {
-                    4
-                }
-
-                if R == 0 || C == 0 {
-                    return write!(f, "[ ]");
-                }
-
-                let mut max_length = 0;
-
-                for i in 0..R {
-                    for j in 0..C {
-                        max_length = crate::max(max_length, val_width(&self[(i, j)], f));
-                    }
-                }
-
-                let max_length_with_space = max_length + 1;
-
-                writeln!(f)?;
-                writeln!(
-                    f,
-                    "  ┌ {:>width$} ┐",
-                    "",
-                    width = max_length_with_space * C - 1
-                )?;
-
-                for i in 0..R {
-                    write!(f, "  │")?;
-                    for j in 0..C {
-                        let number_length = val_width(&self[(i, j)], f) + 1;
-                        let pad = max_length_with_space - number_length;
-                        write!(f, " {:>thepad$}", "", thepad = pad)?;
-                        match f.precision() {
-                            Some(precision) => {
-                                write!(f, "{:>precision$}", self[(i, j)])?
-                            }
-                            None => write!(f, "{}", self[(i, j)])?,
-                        }
-                    }
-                    writeln!(f, " │")?;
-                }
-
-                writeln!(
-                    f,
-                    "  └ {:>width$} ┘",
-                    "",
-                    width = max_length_with_space * C - 1
-                )?;
-                writeln!(f)
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        #[cfg(feature = "std")]
+        fn val_width<T: Number + core::fmt::Display>(
+            val: &T,
+            f: &mut core::fmt::Formatter<'_>,
+        ) -> usize {
+            match f.precision() {
+                Some(precision) => format!("{val:.precision$}").chars().count(),
+                None => format!("{val}").chars().count(),
             }
         }
+
+        #[cfg(not(feature = "std"))]
+        fn val_width<T: Number + core::fmt::Display>(
+            _: &T,
+            _: &mut core::fmt::Formatter<'_>,
+        ) -> usize {
+            4
+        }
+
+        if R == 0 || C == 0 {
+            return write!(f, "[ ]");
+        }
+
+        let mut max_length = 0;
+
+        for i in 0..R {
+            for j in 0..C {
+                max_length = crate::max(max_length, val_width(&self[(i, j)], f));
+            }
+        }
+
+        let max_length_with_space = max_length + 1;
+
+        writeln!(f)?;
+        writeln!(
+            f,
+            "  ┌ {:>width$} ┐",
+            "",
+            width = max_length_with_space * C - 1
+        )?;
+
+        for i in 0..R {
+            write!(f, "  │")?;
+            for j in 0..C {
+                let number_length = val_width(&self[(i, j)], f) + 1;
+                let pad = max_length_with_space - number_length;
+                write!(f, " {:>thepad$}", "", thepad = pad)?;
+                match f.precision() {
+                    Some(precision) => {
+                        write!(f, "{:>w$.p$}", self[(i, j)], w = max_length, p = precision)?
+                    }
+                    None => write!(f, "{}", self[(i, j)])?,
+                }
+            }
+            writeln!(f, " │")?;
+        }
+
+        writeln!(
+            f,
+            "  └ {:>width$} ┘",
+            "",
+            width = max_length_with_space * C - 1
+        )?;
+        writeln!(f)
+    }
+}
