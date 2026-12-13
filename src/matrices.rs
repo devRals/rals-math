@@ -12,29 +12,110 @@ where
 }
 
 impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
+    /// A matrix with all values equal to one
     pub const ONES: Self = Matrix {
         inner: [[N::ONE; C]; R],
     };
+    /// A matrix with all values equal to zero
     pub const ZEROS: Self = Matrix {
         inner: [[N::ZERO; C]; R],
     };
 
+    /// Constructs a matrix with the given matrix data
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// // Constructs a 2x3 matrix
+    /// Matrix::from_array([
+    ///     [1.0f32, 2.0, 3.0],
+    ///     [4.0, 5.0, 6.0]
+    /// ]);
+    ///
+    /// # }
+    /// ```
     pub const fn from_array(inner: [[N; C]; R]) -> Matrix<N, R, C> {
         Matrix { inner }
     }
 
+    /// Transposes the matrix
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m = Matrix::from_array([
+    ///     [1.0, 2.0],
+    ///     [3.0, 4.0]
+    /// ]);
+    ///
+    /// assert_eq!(m.transpose(), [
+    ///     [1.0, 3.0],
+    ///     [2.0, 4.0]
+    /// ].into());
+    /// # }
+    /// ```
     pub fn transpose(self) -> Matrix<N, C, R> {
         transpose(self)
     }
 
+    /// Returns the `n`'th row of the matrix
+    ///
+    /// Example:
+    ///
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m = Matrix::from_array([
+    ///     [1.0, 2.0],
+    ///     [3.0, 4.0]
+    /// ]);
+    ///
+    /// assert_eq!(m.nth_row(2), [3.0, 4.0]);
+    /// # }
+    /// ```
     pub const fn nth_row(&self, n: usize) -> [N; C] {
         self.inner[n - 1]
     }
 
+    /// Returns a mutable reference to the `n`'th row of the matrix
+    ///
+    /// Example:
+    ///
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let mut m = Matrix::from_array([
+    ///     [1.0, 2.0],
+    ///     [3.0, 4.0]
+    /// ]);
+    ///
+    /// *m.nth_row_mut(2) = [5.0, 6.0];
+    ///
+    /// assert_eq!(m.nth_row(2), [5.0, 6.0]);
+    /// # }
+    /// ```
     pub const fn nth_row_mut(&mut self, n: usize) -> &mut [N; C] {
         &mut self.inner[n - 1]
     }
 
+    /// Returns a copy of the `n`'th column of the matrix
+    /// Matrices are stored in the row major order in `rals_math`
+    /// So getting a columns values requires iteration over rows
+    /// If you don't want copies you may want to use [`Matrix::nth_column`] or [`Matrix::nth_column_mut`] instead
+    ///
+    /// Example:
+    ///
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m = Matrix::from_array([
+    ///     [1.0, 2.0],
+    ///     [3.0, 4.0]
+    /// ]);
+    ///
+    /// assert_eq!(m.nth_column_copied(2), [2.0, 4.0]);
+    /// # }
+    /// ```
     pub fn nth_column_copied(&self, n: usize) -> [N; R] {
         let mut col = [N::ZERO; R];
 
@@ -45,37 +126,176 @@ impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
         col
     }
 
+    /// Returns an iterator over `n`'th column values
+    ///
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    /// let second_column = [2, 4];
+    ///
+    /// for (&value, expected) in m.nth_column(2).zip(second_column) {
+    ///     assert_eq!(value, expected);
+    /// }
+    /// # }
+    /// ```
+    ///
     pub fn nth_column(&self, n: usize) -> impl Iterator<Item = &N> {
         self.inner.iter().map(move |row| &row[n - 1])
     }
+    /// Returns an iterator with mutable references to the `n`'th column values
+    ///
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let mut m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// for value in m.nth_column_mut(2) {
+    ///     *value *= 2;
+    /// }
+    ///
+    /// assert_eq!(m.nth_column_copied(2), [4, 8]);
+    /// # }
+    /// ```
     pub fn nth_column_mut(&mut self, n: usize) -> impl Iterator<Item = &mut N> {
         self.inner.iter_mut().map(move |row| &mut row[n - 1])
     }
 
+    /// Returns a slice of the matrix in row-major order
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// assert_eq!(m.as_flat_slice(), &[1, 2, 3, 4]);
+    /// # }
+    /// ```
     pub const fn as_flat_slice(&self) -> &[N] {
         self.inner.as_flattened()
     }
+    /// Returns a mutable slice of the matrix in row-major order
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let mut m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// for value in m.as_flat_mut_slice() {
+    ///     *value *= 4;
+    /// }
+    ///
+    /// assert_eq!(m.as_flat_slice(), &[4, 8, 12, 16]);
+    /// # }
+    /// ```
     pub const fn as_flat_mut_slice(&mut self) -> &mut [N] {
         self.inner.as_flattened_mut()
     }
 
+    /// Returns the inner array of the matrix in row-major order
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// assert_eq!(m.as_array(), [[1, 2], [3, 4]]);
+    /// # }
+    /// ```
     pub const fn as_array(&self) -> [[N; C]; R] {
         self.inner
     }
+    /// Returns a mutable reference of the inner array of the matrix in row-major order
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let mut m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// m.as_array_mut()[1][0] = 5;
+    ///
+    /// assert_eq!(m.as_array(), [[1, 2], [5, 4]]);
+    /// # }
+    /// ```
     pub const fn as_array_mut(&mut self) -> &mut [[N; C]; R] {
         &mut self.inner
     }
 
-    pub fn map<F: FnMut(&mut N)>(&mut self, mut f: F) {
+    /// Replaces all inner values with result of given closure
+    ///
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let mut m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// m.map(|value| value * 2 + 1);
+    ///
+    /// assert_eq!(m.as_array(), [[3, 5], [7, 9]]);
+    /// # }
+    pub fn map<F: Fn(N) -> N>(&mut self, f: F) {
         for val in self {
-            f(val)
+            *val = f(*val)
         }
     }
 
+    /// Returns a raw-pointer that points to the very first element of the matrix
+    ///
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// assert_eq!(m.as_ptr(), &m.as_flat_slice()[0] as *const i32);
+    /// # }
+    /// ```
     pub const fn as_ptr(&self) -> *const N {
         self.inner.as_flattened().as_ptr()
     }
 
+    /// Returns a mutable raw-pointer that points to the very first element of the matrix
+    ///
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let mut m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// unsafe { *m.as_mut_ptr() = 5; };
+    ///
+    /// assert_eq!(m.as_array(), [[5, 2], [3, 4]]);
+    /// # }
+    /// ```
     pub const fn as_mut_ptr(&mut self) -> *mut N {
         self.inner.as_flattened_mut().as_mut_ptr()
     }
@@ -83,8 +303,23 @@ impl<const R: usize, const C: usize, N: Number> Matrix<N, R, C> {
 
 /// Square Matrix operations
 impl<const S: usize, N: Number> Matrix<N, S, S> {
-    /// Creates a new square matrix with the main diagonal values are equal to one and the rest is
-    /// zero
+    /// Creates a new square matrix with the main diagonal values are equal to one and the rest is zero
+    /// This constructor only available for square matrices
+    ///
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m: Matrix<u8, 4, 4> = Matrix::identity();
+    /// assert_eq!(m.as_array(), [
+    ///     [1, 0, 0, 0],
+    ///     [0, 1, 0, 0],
+    ///     [0, 0, 1, 0],
+    ///     [0, 0, 0, 1],
+    /// ]);
+    ///
+    /// # }
+    /// ```
     pub fn identity() -> Self {
         let mut matrix = Self::ZEROS;
 
@@ -95,6 +330,21 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
         matrix
     }
 
+    /// Calculates the determinant of this matrix.
+    /// This method only available for square matrices
+    ///
+    /// Example:
+    /// ```
+    /// # use rals_math::matrices::Matrix;
+    /// # fn main() {
+    /// let m = Matrix::from_array([
+    ///     [1, 2],
+    ///     [3, 4]
+    /// ]);
+    ///
+    /// assert_eq!(m.determinant(), -2);
+    /// # }
+    /// ```
     pub fn determinant(&self) -> N {
         determinant(self.inner)
     }
@@ -334,6 +584,10 @@ where
 impl<const R: usize, const C: usize, N: Number> Div<N> for Matrix<N, R, C> {
     type Output = Matrix<N, R, C>;
     fn div(self, rhs: N) -> Self::Output {
+        if rhs == N::ZERO {
+            panic!("Division by zero")
+        }
+
         let mut new_matrix = self;
         for x in &mut new_matrix {
             *x /= rhs;

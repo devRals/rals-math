@@ -1,16 +1,132 @@
 use crate::prelude::*;
 
-pub fn max<N: Number>(a: N, b: N) -> N {
-    if a > b { a } else { b }
-}
-pub fn min<N: Number>(a: N, b: N) -> N {
-    if a < b { a } else { b }
-}
-
+/// Returns the absolute value of `x`
+/// This functions supports unsigned integers so use it as you know how it behaves
+///
+/// Example:
+/// ```
+/// # use rals_math::abs;
+/// # fn main() {
+/// assert_eq!(abs(3), 3);
+/// assert_eq!(abs(-5), 5);
+/// # }
+/// ```
 pub fn abs<N: Number>(x: N) -> N {
     if x < N::ZERO { N::ZERO - x } else { x }
 }
 
+pub fn modulus<N: Number>(a: N, divisor: N) -> N {
+    a % divisor
+}
+
+/// Returns the linear interpolation of values between `a` and `b` respect  to `t`
+///
+/// Example:
+/// ```
+/// # use rals_math::mix;
+/// # fn main() {
+/// assert_eq!(mix(4.0, 10.0, 0.5), 7.0);
+/// # }
+/// ```
+pub fn mix<N: Number>(a: N, b: N, t: N) -> N {
+    a * (N::ONE - t) + b * t
+}
+
+/// Returns the biggest value
+///
+/// Example:
+/// ```
+/// # use rals_math::max;
+/// # fn main() {
+/// assert_eq!(max(2, 5), 5);
+/// # }
+/// ```
+pub fn max<N: Number>(a: N, b: N) -> N {
+    if a > b { a } else { b }
+}
+/// Returns the smallest value
+///
+/// Example:
+/// ```
+/// # use rals_math::min;
+/// # fn main() {
+/// assert_eq!(min(2, 5), 2);
+/// # }
+/// ```
+pub fn min<N: Number>(a: N, b: N) -> N {
+    if a < b { a } else { b }
+}
+
+/// Returns the value `a` if it's between `max` and `min`
+/// Returns nearest `max` or `min` respect `a` otherwise
+///
+/// Example:
+/// ```
+/// # use rals_math::clamp;
+/// # fn main() {
+/// assert_eq!(clamp(3, 2, 5), 3);
+/// assert_eq!(clamp(8, 2, 5), 5);
+/// assert_eq!(clamp(1, 2, 5), 2);
+/// # }
+/// ```
+pub fn clamp<N: Number>(a: N, min: N, max: N) -> N {
+    if a > max {
+        max
+    } else if a < min {
+        min
+    } else {
+        a
+    }
+}
+
+/// Returns one of `-1` `1` or `0` respect to sign of given `a` value
+///
+/// Example:
+/// ```
+/// # use rals_math::sign;
+/// # fn main() {
+/// assert_eq!(sign(-30), -1);
+/// assert_eq!(sign(0.0), 0.0);
+/// assert_eq!(sign(0), 0);
+/// assert_eq!(sign(2), 1);
+/// # }
+/// ```
+pub fn sign<N: SignedNumber>(a: N) -> N {
+    if a == N::ZERO {
+        N::ZERO
+    } else if a < N::ZERO {
+        -N::ONE
+    } else {
+        N::ONE
+    }
+}
+
+/// Returns `a` if is bigger or smaller than `1` or `0`
+/// Returns one of nearest `1` or `0` values respect to `a` otherwise
+///
+/// Example:
+/// ```
+/// # use rals_math::saturate;
+/// # fn main() {
+/// assert_eq!(saturate(-30), 0);
+/// assert_eq!(saturate(0.0), 0.0);
+/// assert_eq!(saturate(0.5), 0.5);
+/// assert_eq!(saturate(2), 1);
+/// # }
+/// ```
+pub fn saturate<N: Number>(a: N) -> N {
+    clamp(a, N::ZERO, N::ONE)
+}
+
+/// Returns the dot product of two `S` sized vectors
+///
+/// Example:
+/// ```
+/// # use rals_math::dot;
+/// # fn main() {
+/// assert_eq!(dot([1, -2, 5], [4, 2, -3]), 4*1 + (-2)*2 + 5*(-3));
+/// # }
+/// ```
 pub fn dot<T, V, const S: usize>(a: V, b: V) -> T
 where
     T: Number,
@@ -21,6 +137,15 @@ where
     a.into_iter().zip(b.into_iter()).map(|(a, b)| a * b).sum()
 }
 
+/// Returns the cross product of two 2 sized vectors
+///
+/// Example:
+/// ```
+/// # use rals_math::cross2d;
+/// # fn main() {
+/// assert_eq!(cross2d([3, -2], [4, 1]), (3*1) - (-8) );
+/// # }
+/// ```
 pub fn cross2d<T, V>(a: V, b: V) -> T
 where
     T: Number,
@@ -31,6 +156,18 @@ where
     ax * by - ay * bx
 }
 
+/// Returns a new vector calculated using cross product of two 3 sized vectors
+///
+/// Example:
+/// ```
+/// # use rals_math::cross3d;
+/// # fn main() {
+/// assert_eq!(cross3d(
+///     [1, 2, 3],
+///     [4, 5, 6]
+/// ),  [2*6 - 3*5, 3*4 - 1*6, 1*5 - 2*4]);
+/// # }
+/// ```
 pub fn cross3d<T, V>(a: V, b: V) -> V
 where
     T: Number,
@@ -46,6 +183,85 @@ where
     .into()
 }
 
+/// Rounds down the given value
+///
+/// Example:
+/// ```
+/// # use rals_math::floor;
+/// # fn main() {
+/// assert_eq!(floor(3.6), 3.0);
+/// # }
+/// ```
+#[cfg(feature = "std")]
+pub fn floor<F: Float>(a: F) -> F {
+    a.floorf()
+}
+
+/// Rounds up the given value
+///
+/// Example:
+/// ```
+/// # use rals_math::ceil;
+/// # fn main() {
+/// assert_eq!(ceil(3.3), 4.0);
+/// # }
+/// ```
+#[cfg(feature = "std")]
+pub fn ceil<F: Float>(a: F) -> F {
+    a.ceilf()
+}
+
+/// Rounds to the nearest interger
+///
+/// Example:
+/// ```
+/// # use rals_math::round;
+/// # fn main() {
+/// assert_eq!(round(3.3), 3.0);
+/// assert_eq!(round(3.5), 4.0);
+/// assert_eq!(round(-2.4), -2.0);
+/// assert_eq!(round(-2.5), -3.0);
+/// assert_eq!(round(3.8), 4.0);
+/// # }
+/// ```
+#[cfg(feature = "std")]
+pub fn round<F: Float>(a: F) -> F {
+    a.roundf()
+}
+
+#[cfg(feature = "std")]
+pub fn step<F: Float>(edge: F, a: F) -> F {
+    if a < edge { F::ZERO } else { F::ONE }
+}
+
+#[cfg(feature = "std")]
+pub fn smoothstep<F: Float>(edge1: F, edge2: F, a: F) -> F {
+    let x = saturate((a - edge1) / (edge2 - edge1));
+    let _3 = F::from(3);
+    let _2 = F::from(2);
+    x * x * (_3 - _2 * x)
+}
+
+pub fn radians<F: Float>(a: F) -> F {
+    let _180 = F::from(180);
+    a * _180 / F::PI
+}
+
+/// Calculates the determinant of the given matrix.
+/// This method only available for square matrices
+///
+/// Example:
+/// ```
+/// # use rals_math::{determinant, matrices::Matrix};
+/// # fn main() {
+/// let m = Matrix::from_array([
+///     [1, 2],
+///     [3, 4]
+/// ]);
+///
+/// assert_eq!(determinant(m), -2);
+/// # }
+/// ```
 pub fn determinant<N, M, const S: usize>(m: M) -> N
 where
     N: Number,
@@ -203,7 +419,6 @@ where
 /// Try using one of these methods instead:
 /// - [`try_normalized`]
 /// - [`normalized_or`]
-/// - [`normalized_or_self`]
 /// - [`normalized_or_zero`]
 #[cfg(feature = "std")]
 pub fn normalize<F, V, const S: usize>(v: V) -> V

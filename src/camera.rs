@@ -105,13 +105,14 @@ impl<F: Float> PerspectiveCamera<F> {
     /// ```
     /// # use rals_math::prelude::*;
     ///
+    /// # const π: f32 = core::f32::consts::PI;
     /// # fn main() {
-    /// let mut cam = PerspectiveCamera::new(90.0f32.to_radians(), 800.0 / 600.0, Handedness::RightHand, DepthRange::NegOneToOne);
+    /// let mut cam = PerspectiveCamera::new(π / 2.0, 800.0 / 600.0, Handedness::RightHand, DepthRange::NegOneToOne);
     ///
     /// // Game loop
     /// loop {
     ///     cam.position += Vector3::new(1.0, 2.0, 5.0);
-    ///     cam.rotations.roll += core::f32::consts::PI;
+    ///     cam.rotations.roll += π / 32.0;
     ///     
     ///     // Re-calculate the camera vectors (front, up, right vectors) based on the new camera
     ///     // values
