@@ -15,6 +15,7 @@ pub fn abs<N: Number>(x: N) -> N {
     if x < N::ZERO { N::ZERO - x } else { x }
 }
 
+/// Returns `0` if `a` is below `edge`, otherwise `1`.
 pub fn modulus<N: Number>(a: N, divisor: N) -> N {
     a % divisor
 }
@@ -101,7 +102,7 @@ pub fn sign<N: SignedNumber>(a: N) -> N {
     }
 }
 
-/// Returns `a` if is bigger or smaller than `1` or `0`
+/// Returns `a` if it's between `0` or `1`
 /// Returns one of nearest `1` or `0` values respect to `a` otherwise
 ///
 /// Example:
@@ -192,9 +193,9 @@ where
 /// assert_eq!(floor(3.6), 3.0);
 /// # }
 /// ```
-#[cfg(feature = "std")]
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn floor<F: Float>(a: F) -> F {
-    a.floorf()
+    a.floor()
 }
 
 /// Rounds up the given value
@@ -206,9 +207,9 @@ pub fn floor<F: Float>(a: F) -> F {
 /// assert_eq!(ceil(3.3), 4.0);
 /// # }
 /// ```
-#[cfg(feature = "std")]
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn ceil<F: Float>(a: F) -> F {
-    a.ceilf()
+    a.ceil()
 }
 
 /// Rounds to the nearest interger
@@ -224,27 +225,39 @@ pub fn ceil<F: Float>(a: F) -> F {
 /// assert_eq!(round(3.8), 4.0);
 /// # }
 /// ```
-#[cfg(feature = "std")]
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn round<F: Float>(a: F) -> F {
-    a.roundf()
+    a.round()
 }
 
-#[cfg(feature = "std")]
+/// Returns `0` if `a` is below `edge`, otherwise `1`.
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn step<F: Float>(edge: F, a: F) -> F {
     if a < edge { F::ZERO } else { F::ONE }
 }
 
-#[cfg(feature = "std")]
+/// Smooth Hermite interpolation. Returns `0` when `a <= edge1`, `1` when `a >= edge2`,
+/// and a smooth S-curve between them.
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn smoothstep<F: Float>(edge1: F, edge2: F, a: F) -> F {
     let x = saturate((a - edge1) / (edge2 - edge1));
-    let _3 = F::from(3);
-    let _2 = F::from(2);
+    let _3 = F::from(3).unwrap();
+    let _2 = F::from(2).unwrap();
     x * x * (_3 - _2 * x)
 }
 
+/// Converts radians to degrees.
+#[cfg(any(feature = "std", feature = "libm"))]
+pub fn degrees<F: Float>(a: F) -> F {
+    let _180 = F::from(180).unwrap();
+    a * _180 / F::PI()
+}
+
+/// Converts degrees to radians.
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn radians<F: Float>(a: F) -> F {
-    let _180 = F::from(180);
-    a * _180 / F::PI
+    let _180 = F::from(180).unwrap();
+    a * F::PI() / _180
 }
 
 /// Calculates the determinant of the given matrix.
@@ -299,6 +312,8 @@ where
     det
 }
 
+// Returns the transpose of a matrix (rows become columns).
+/// Free-function version of [`Matrix::transpose`].
 pub fn transpose<N, M1, M2, const R: usize, const C: usize>(mat: M1) -> M2
 where
     N: Number,
@@ -317,16 +332,20 @@ where
     result.into()
 }
 
+/// Creates a [`Vector2`] from its components.
 pub const fn vec2<N: Number>(a: N, b: N) -> Vector2<N> {
     Vector::from_array([[a], [b]])
 }
+/// Creates a  [`Vector3`] from its components.
 pub const fn vec3<N: Number>(a: N, b: N, c: N) -> Vector3<N> {
     Vector::from_array([[a], [b], [c]])
 }
+/// Creates a  [`Vector4`] from its components.
 pub const fn vec4<N: Number>(a: N, b: N, c: N, d: N) -> Vector4<N> {
     Vector::from_array([[a], [b], [c], [d]])
 }
 
+/// Creates a 2x2 matrix where each argument is one row.
 pub fn mat2<N, V>(a: V, b: V) -> Matrix2<N>
 where
     N: Number,
@@ -334,8 +353,9 @@ where
 {
     let a = a.into();
     let b = b.into();
-    SquareMatrix::from_array([[a[0], a[1]], [b[0], b[2]]])
+    SquareMatrix::from_array([[a[0], a[1]], [b[0], b[1]]])
 }
+/// Creates a 3x3 matrix where each argument is one row.
 pub fn mat3<N, V>(a: V, b: V, c: V) -> Matrix3<N>
 where
     N: Number,
@@ -346,6 +366,7 @@ where
     let c = c.into();
     SquareMatrix::from_array([[a[0], a[1], a[2]], [b[0], b[1], b[2]], [c[0], c[1], c[2]]])
 }
+/// Creates a 4x4 matrix where each argument is one row.
 pub fn mat4<N, V>(a: V, b: V, c: V, d: V) -> Matrix4<N>
 where
     N: Number,
@@ -356,12 +377,14 @@ where
     let c = c.into();
     let d = d.into();
     SquareMatrix::from_array([
-        [a[0], a[1], a[2], a[0]],
-        [b[0], b[1], b[2], b[1]],
-        [c[0], c[1], c[2], c[2]],
+        [a[0], a[1], a[2], a[3]],
+        [b[0], b[1], b[2], b[3]],
+        [c[0], c[1], c[2], c[3]],
         [d[0], d[1], d[2], d[3]],
     ])
 }
+/// Returns the squared length of the vector. Cheaper than [`magnitude`]
+/// because it skips the square root, so prefer it for comparisons.
 pub fn magnitude_squared<F, V, const S: usize>(v: V) -> F
 where
     F: Number,
@@ -370,6 +393,8 @@ where
     v.into().into_iter().map(|x| x * x).sum()
 }
 
+/// Returns the squared distance between `self` and `target`.
+/// Cheaper than [`distance`], good for "which is closer" checks.
 pub fn distance_squared<N, V, const S: usize>(from: V, target: V) -> N
 where
     N: Number,
@@ -386,16 +411,18 @@ where
     sum
 }
 
-#[cfg(feature = "std")]
+/// Returns the length (Euclidean norm) of the vector.
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn magnitude<F, V, const S: usize>(v: V) -> F
 where
     F: Float,
     V: Into<Vector<F, S>>,
 {
-    F::sqrtf(magnitude_squared(v))
+    F::sqrt(magnitude_squared(v))
 }
 
-#[cfg(feature = "std")]
+/// Alias of [`magnitude`].
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn length<F, V, const S: usize>(v: V) -> F
 where
     F: Float,
@@ -404,15 +431,21 @@ where
     magnitude(v)
 }
 
-#[cfg(feature = "std")]
+/// Returns the distance between `from` and `target`.
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn distance<F, V, const S: usize>(from: V, target: V) -> F
 where
     F: Float,
     V: Into<Vector<F, S>> + From<Vector<F, S>>,
 {
-    F::sqrtf(distance_squared(from, target))
+    F::sqrt(distance_squared(from, target))
 }
 
+/// Returns the vector scaled to a length of `1`, keeping its direction.
+///
+/// A zero-length vector produces `NaN` components, so use one of the
+/// fallback versions below when the input might be zero.
+///
 /// # Safety
 /// Make sure [`magnitude`] returns a none-zero value
 /// otherwise the vector gets "poisened" with `NaN`
@@ -420,8 +453,8 @@ where
 /// - [`try_normalized`]
 /// - [`normalized_or`]
 /// - [`normalized_or_zero`]
-#[cfg(feature = "std")]
-pub fn normalize<F, V, const S: usize>(v: V) -> V
+#[cfg(any(feature = "std", feature = "libm"))]
+pub fn normalized<F, V, const S: usize>(v: V) -> V
 where
     F: Float,
     V: Into<Vector<F, S>> + From<Vector<F, S>>,
@@ -430,7 +463,8 @@ where
     (v / magnitude(v)).into()
 }
 
-#[cfg(feature = "std")]
+/// Like [`normalized`], but returns `None` for a zero-length vector.
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn try_normalized<F, V, const S: usize>(v: V) -> Option<V>
 where
     F: Float,
@@ -445,7 +479,8 @@ where
     }
 }
 
-#[cfg(feature = "std")]
+/// Like [`normalized`], but returns `fallback` for a zero-length vector.
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn normalized_or<F, V, const S: usize>(v: V, fallback: V) -> V
 where
     F: Float,
@@ -454,7 +489,8 @@ where
     try_normalized(v).unwrap_or(fallback)
 }
 
-#[cfg(feature = "std")]
+/// Like [`normalize`], but returns the zero vector for a zero-length vector.
+#[cfg(any(feature = "std", feature = "libm"))]
 pub fn normalized_or_zero<F, V, const S: usize>(v: V) -> V
 where
     F: Float,
@@ -467,6 +503,8 @@ where
 mod cam_functions {
     use crate::prelude::*;
 
+    /// Builds a left-handed view matrix looking from `eye` towards `target`.
+    /// `up` is the world up direction (usually `Vector3::Y`).
     #[rustfmt::skip]
     pub fn look_at_lh<F, V>(eye: V, target: V, up: V) -> Matrix4<F>
     where
@@ -486,6 +524,7 @@ mod cam_functions {
         ])
     }
 
+    /// Same as [`look_at_lh`], for a right-handed coordinate system.
     #[rustfmt::skip]
     pub fn look_at_rh<F, V>(eye: V, target: V, up: V) -> Matrix4<F>
     where
@@ -505,11 +544,18 @@ mod cam_functions {
         ])
     }
 
+    /// Builds a perspective projection matrix. `fov` is the vertical field of view
+    /// in radians, `aspect` is width / height.
+    ///
+    /// The name suffix tells you the convention:
+    /// - `lh` / `rh`: left-handed or right-handed coordinate system
+    /// - `no`: depth range maps to [-1, 1] (OpenGL style)
+    /// - `zo`: depth range maps to [0, 1] (Vulkan / Direct3D / wgpu style)
     #[rustfmt::skip]
     pub fn perspective_lh_no<F: Float>(aspect: F, fov: F, near: F, far: F) -> Matrix4<F>
     {
-        let two = F::from(2);
-        let tan_half_fov = (fov / two).tanf();
+        let two = F::from(2).unwrap();
+        let tan_half_fov = (fov / two).tan();
 
         Matrix4::from_array([
             [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                     F::ZERO                           ],
@@ -519,11 +565,18 @@ mod cam_functions {
         ])
     }
 
+    /// Builds a perspective projection matrix. `fov` is the vertical field of view
+    /// in radians, `aspect` is width / height.
+    ///
+    /// The name suffix tells you the convention:
+    /// - `lh` / `rh`: left-handed or right-handed coordinate system
+    /// - `no`: depth range maps to [-1, 1] (OpenGL style)
+    /// - `zo`: depth range maps to [0, 1] (Vulkan / Direct3D / wgpu style)
     #[rustfmt::skip]
     pub fn perspective_lh_zo<F: Float>(aspect: F, fov: F, near: F, far: F) -> Matrix4<F>
     {
-        let two = F::from(2);
-        let tan_half_fov = (fov / two).tanf();
+        let two = F::from(2).unwrap();
+        let tan_half_fov = (fov / two).tan();
 
         Matrix4::from_array([
             [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                     F::ZERO                     ],
@@ -533,10 +586,17 @@ mod cam_functions {
         ])
     }
 
+    /// Builds a perspective projection matrix. `fov` is the vertical field of view
+    /// in radians, `aspect` is width / height.
+    ///
+    /// The name suffix tells you the convention:
+    /// - `lh` / `rh`: left-handed or right-handed coordinate system
+    /// - `no`: depth range maps to [-1, 1] (OpenGL style)
+    /// - `zo`: depth range maps to [0, 1] (Vulkan / Direct3D / wgpu style)
     #[rustfmt::skip]
     pub fn perspective_rh_no<F: Float>(aspect: F, fov: F, near: F, far: F) -> Matrix4<F> {
-        let two = F::from(2);
-        let tan_half_fov = (fov / two).tanf();
+        let two = F::from(2).unwrap();
+        let tan_half_fov = (fov / two).tan();
 
         Matrix4::from_array([
             [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                      F::ZERO                           ],
@@ -546,10 +606,17 @@ mod cam_functions {
         ])
     }
 
+    /// Builds a perspective projection matrix. `fov` is the vertical field of view
+    /// in radians, `aspect` is width / height.
+    ///
+    /// The name suffix tells you the convention:
+    /// - `lh` / `rh`: left-handed or right-handed coordinate system
+    /// - `no`: depth range maps to [-1, 1] (OpenGL style)
+    /// - `zo`: depth range maps to [0, 1] (Vulkan / Direct3D / wgpu style)
     #[rustfmt::skip]
     pub fn perspective_rh_zo<F: Float>(aspect: F, fov: F, near: F, far: F) -> Matrix4<F> {
-        let two = F::from(2);
-        let tan_half_fov = (fov / two).tanf();
+        let two = F::from(2).unwrap();
+        let tan_half_fov = (fov / two).tan();
 
         Matrix4::from_array([
             [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                      F::ZERO           ],

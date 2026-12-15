@@ -1,17 +1,28 @@
 use crate::prelude::*;
 
+#[cfg(all(not(any(feature = "std", feature = "libm")), feature = "cam"))]
+compile_error!("`cam` feature needs at least one of `libm` or `std` features on");
+
+/// Anything that can provide the matrices needed to render a scene.
 pub trait Camera {
+    /// The float type used by the matrices.
     type Scalar: Float;
+    /// Matrix that moves the world into the camera's point of view.
     fn view_matrix(&self) -> Matrix4<Self::Scalar>;
+    /// Matrix that projects camera space onto the screen.
     fn projection_matrix(&self) -> Matrix4<Self::Scalar>;
 }
 
+/// Which coordinate system the camera uses. In left-handed, the camera looks down +Z
+/// by default. In right-handed, it looks down -Z.#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Handedness {
     LeftHand,
     RightHand,
 }
 
+/// Depth range of clip space. `ZeroToOne` is used by Vulkan, Direct3D and wgpu.
+/// `NegOneToOne` is used by OpenGL.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DepthRange {
     ZeroToOne,
@@ -25,6 +36,8 @@ struct CameraVectors<F: Float> {
     up: Vector3<F>,
 }
 
+/// Camera rotation in radians. `pitch` looks up/down, `yaw` looks left/right,
+/// `roll` tilts around the viewing direction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EulerRotations<F: Float> {
     pub pitch: F,
@@ -32,6 +45,7 @@ pub struct EulerRotations<F: Float> {
     pub roll: F,
 }
 
+/// Converts a vector into rotations: x is pitch, y is yaw and z is roll.
 impl<F: Float> From<Vector3<F>> for EulerRotations<F> {
     fn from(value: Vector3<F>) -> Self {
         let (x, y, z) = value.xyz();
@@ -55,7 +69,7 @@ pub struct PerspectiveCamera<F: Float> {
     vectors: CameraVectors<F>,
 
     pub position: Vector3<F>,
-    pub rotations: EulerRotations<F>,
+    rotations: EulerRotations<F>,
 
     fov: F,
     aspect: F,
@@ -68,7 +82,7 @@ pub struct PerspectiveCamera<F: Float> {
 impl<F: Float> PerspectiveCamera<F> {
     /// Creates new [`PerspectiveCamera`] based on the given properties.
     /// Defaults [`PerspectiveCamera::near`] to 0.1 and [`PerspectiveCamera::far`] to the 500.0
-    pub fn new(fov: F, aspect: F, handedness: Handedness, depth_range: DepthRange) -> Self {
+    pub fn new(aspect: F, fov: F, handedness: Handedness, depth_range: DepthRange) -> Self {
         PerspectiveCamera {
             position: Vector3::ZEROS,
 
@@ -81,8 +95,8 @@ impl<F: Float> PerspectiveCamera<F> {
 
             fov,
             aspect,
-            near: F::from(0.1),
-            far: F::from(500.0),
+            near: F::from(0.1).unwrap(),
+            far: F::from(500.0).unwrap(),
 
             camera_convention: CameraConvention {
                 handedness,
@@ -98,34 +112,10 @@ impl<F: Float> PerspectiveCamera<F> {
         }
     }
 
-    /// Re-Calculates the camera vectors based on the changed camera properties
-    /// This methods should be called at the end of the render-loop if one exists
-    ///
-    /// Example:
-    /// ```
-    /// # use rals_math::prelude::*;
-    ///
-    /// # const π: f32 = core::f32::consts::PI;
-    /// # fn main() {
-    /// let mut cam = PerspectiveCamera::new(π / 2.0, 800.0 / 600.0, Handedness::RightHand, DepthRange::NegOneToOne);
-    ///
-    /// // Game loop
-    /// loop {
-    ///     cam.position += Vector3::new(1.0, 2.0, 5.0);
-    ///     cam.rotations.roll += π / 32.0;
-    ///     
-    ///     // Re-calculate the camera vectors (front, up, right vectors) based on the new camera
-    ///     // values
-    ///     cam.update_camera();
-    ///     # break;
-    /// }
-    ///
-    /// # }
-    /// ```
-    pub fn update_camera(&mut self) {
-        let (sy, cy) = (self.rotations.yaw.sinf(), self.rotations.yaw.cosf());
-        let (sp, cp) = (self.rotations.pitch.sinf(), self.rotations.pitch.cosf());
-        let (sr, cr) = (self.rotations.roll.sinf(), self.rotations.roll.cosf());
+    fn update_camera(&mut self) {
+        let (sy, cy) = self.rotations.yaw.sin_cos();
+        let (sp, cp) = self.rotations.pitch.sin_cos();
+        let (sr, cr) = self.rotations.roll.sin_cos();
 
         // yaw = 0, pitch = 0 must match the default front of each handedness
         let fz = match self.camera_convention.handedness {
@@ -153,14 +143,67 @@ impl<F: Float> PerspectiveCamera<F> {
         };
     }
 
+    pub fn set_yaw(&mut self, yaw: F) {
+        self.rotations.yaw = yaw;
+        self.update_camera();
+    }
+    pub fn set_pitch(&mut self, pitch: F) {
+        self.rotations.pitch = pitch;
+        self.update_camera();
+    }
+    pub fn set_roll(&mut self, roll: F) {
+        self.rotations.roll = roll;
+        self.update_camera();
+    }
+
+    pub fn look_at(&mut self, target: Vector3<F>) {}
+
+    /// Moves the camera along its own up direction by `distance`.
+    /// Pass a negative paramter to go down
+    pub fn move_up(&mut self, distance: F) {
+        self.position += self.vectors.up * distance;
+    }
+
+    /// Moves the camera along its own right direction by `distance`.
+    /// Pass a negative paramter to go left
+    pub fn move_right(&mut self, distance: F) {
+        self.position += self.vectors.right * distance;
+    }
+
+    /// Moves the camera along its own forward direction by `distance`.
+    /// Pass a negative paramter to go backward
+    pub fn move_forward(&mut self, distance: F) {
+        self.position += self.vectors.front * distance;
+    }
+
+    /// Moves the camera along the fixed world X axis by `distance`,
+    /// ignoring where the camera is looking.
+    pub fn move_world_x(&mut self, distance: F) {
+        self.position += Vector3::X * distance;
+    }
+
+    /// Moves the camera along the fixed world Y axis by `distance`,
+    /// ignoring where the camera is looking.
+    pub fn move_world_y(&mut self, distance: F) {
+        self.position += Vector3::Y * distance;
+    }
+
+    /// Moves the camera along the fixed world Z axis by `distance`,
+    /// ignoring where the camera is looking.
+    pub fn move_world_z(&mut self, distance: F) {
+        self.position += Vector3::Z * distance;
+    }
+
+    /// Sets the vertical field of view, in radians.
     pub const fn set_fov(&mut self, fov: F) {
         self.fov = fov
     }
 
+    /// Sets the aspect ratio (width / height). Call it when the window is resized.
     pub const fn set_aspect(&mut self, aspect: F) {
         self.aspect = aspect
     }
-
+    /// Sets the near and far clipping planes. Things outside this range are not drawn.
     pub const fn set_near_far(&mut self, near: F, far: F) {
         self.near = near;
         self.far = far;

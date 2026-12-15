@@ -3,7 +3,9 @@ use core::{fmt::Debug, ops::Neg};
 
 /// [`Number`] is a marker trait for the types that reprsent an arithmetic number
 /// All primitive types except `bool` and `char` implements this trait
-pub trait Number: Scalar + Sized + Copy + Debug + Default {
+pub trait Number:
+    Scalar + Sized + Copy + Debug + Default + bytemuck::Pod + bytemuck::Zeroable
+{
     const ZERO: Self;
     const ONE: Self;
 }
@@ -39,43 +41,10 @@ impl SignedNumber for i128 {}
 impl SignedNumber for f32 {}
 impl SignedNumber for f64 {}
 
-#[cfg(feature = "std")]
-pub trait Float: Number + SignedNumber + From<f32> + From<i16> {
-    const PI: Self;
+#[cfg(any(feature = "std", feature = "libm"))]
+pub trait Float: num_traits::Float + num_traits::FloatConst + Number + SignedNumber {}
 
-    fn inverse(self) -> Self;
-    fn floorf(self) -> Self;
-    fn ceilf(self) -> Self;
-    fn roundf(self) -> Self;
-    fn sqrtf(self) -> Self;
-    fn hypotf(self, other: Self) -> Self;
-    fn sinf(self) -> Self;
-    fn cosf(self) -> Self;
-    fn tanf(self) -> Self;
-    fn atan2f(self, other: Self) -> Self;
-    fn absf(self) -> Self;
-}
-
-#[cfg(feature = "std")]
-macro_rules! impl_float {
-    ($($t:ty => $pi: path),*) => {$(
-        impl Float for $t {
-            const PI: Self = $pi;
-
-            fn inverse(self) -> Self { <$t>::recip(self) }
-            fn floorf(self) -> Self { <$t>::floor(self) }
-            fn ceilf(self) -> Self { <$t>::ceil(self) }
-            fn roundf(self) -> Self { <$t>::round(self) }
-            fn sqrtf(self) -> Self { <$t>::sqrt(self) }
-            fn sinf(self) -> Self { <$t>::sin(self) }
-            fn cosf(self) -> Self { <$t>::cos(self) }
-            fn tanf(self) -> Self { <$t>::tan(self) }
-            fn atan2f(self, other: Self) -> Self { <$t>::atan2(self, other) }
-            fn hypotf(self, other: Self) -> Self { <$t>::hypot(self, other) }
-            fn absf(self) -> Self { <$t>::abs(self) }
-        }
-    )*};
-}
-
-#[cfg(feature = "std")]
-impl_float!(f32 => core::f32::consts::PI, f64 => core::f64::consts::PI);
+#[cfg(any(feature = "std", feature = "libm"))]
+impl Float for f32 {}
+#[cfg(any(feature = "std", feature = "libm"))]
+impl Float for f64 {}
