@@ -1,10 +1,13 @@
-use core::ops::*;
-
 use crate::prelude::*;
+
+pub use crate::alises::{
+    DVector, DVector2, DVector3, DVector4, FVector, FVector2, FVector3, FVector4, Vector2, Vector3,
+    Vector4,
+};
 
 /// A column vector with `S` components, stored as an `S x 1` [`Matrix`].
 /// Aliases such as `Vector2`, `Vector3` and `Vector4` cover the common sizes.
-
+///
 /// Methods available for vectors of any size and any numeric type.
 /// (Replace the existing "Row vector methods" comment, since these are column vectors.)
 pub type Vector<T, const S: usize> = Matrix<T, S, 1>;
@@ -27,11 +30,6 @@ impl<const S: usize, N: Number> Vector<N, S> {
         magnitude_squared(self)
     }
 
-    /// Alias of [`Vector::magnitude_squared`].
-    pub fn length_squared(self) -> N {
-        magnitude_squared(self)
-    }
-
     /// Returns the squared distance between `self` and `target`.
     /// Cheaper than [`Vector::distance`], good for "which is closer" checks.
     pub fn distance_squared(self, target: Self) -> N {
@@ -43,11 +41,6 @@ impl<const S: usize, N: Number> Vector<N, S> {
 impl<const S: usize, F: Float> Vector<F, S> {
     /// Returns the length (Euclidean norm) of the vector.
     pub fn magnitude(self) -> F {
-        magnitude(self)
-    }
-
-    /// Alias of [`Vector::magnitude`].
-    pub fn length(self) -> F {
         magnitude(self)
     }
 

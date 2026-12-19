@@ -3,9 +3,7 @@ use core::{fmt::Debug, ops::Neg};
 
 /// [`Number`] is a marker trait for the types that reprsent an arithmetic number
 /// All primitive types except `bool` and `char` implements this trait
-pub trait Number:
-    Scalar + Sized + Copy + Debug + Default + bytemuck::Pod + bytemuck::Zeroable
-{
+pub trait Number: Scalar + Sized + Copy + Debug + Default {
     const ZERO: Self;
     const ONE: Self;
 }

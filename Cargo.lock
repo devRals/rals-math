@@ -67,7 +67,6 @@ name = "rals-math"
 version = "0.1.3"
 dependencies = [
  "bytemuck",
- "libm",
  "num-traits",
 ]
 

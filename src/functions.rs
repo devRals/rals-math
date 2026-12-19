@@ -5,7 +5,7 @@ use crate::prelude::*;
 ///
 /// Example:
 /// ```
-/// # use rals_math::abs;
+/// # use rals_math::functions::abs;
 /// # fn main() {
 /// assert_eq!(abs(3), 3);
 /// assert_eq!(abs(-5), 5);
@@ -15,7 +15,7 @@ pub fn abs<N: Number>(x: N) -> N {
     if x < N::ZERO { N::ZERO - x } else { x }
 }
 
-/// Returns `0` if `a` is below `edge`, otherwise `1`.
+/// Returns the remainder of `a` / `divisor`
 pub fn modulus<N: Number>(a: N, divisor: N) -> N {
     a % divisor
 }
@@ -24,12 +24,15 @@ pub fn modulus<N: Number>(a: N, divisor: N) -> N {
 ///
 /// Example:
 /// ```
-/// # use rals_math::mix;
+/// # use rals_math::functions::mix;
 /// # fn main() {
 /// assert_eq!(mix(4.0, 10.0, 0.5), 7.0);
 /// # }
 /// ```
-pub fn mix<N: Number>(a: N, b: N, t: N) -> N {
+pub fn mix<N: Number, M>(a: M, b: M, t: N) -> M
+where
+    M: Add<Output = M> + Mul<N, Output = M>,
+{
     a * (N::ONE - t) + b * t
 }
 
@@ -37,7 +40,7 @@ pub fn mix<N: Number>(a: N, b: N, t: N) -> N {
 ///
 /// Example:
 /// ```
-/// # use rals_math::max;
+/// # use rals_math::functions::max;
 /// # fn main() {
 /// assert_eq!(max(2, 5), 5);
 /// # }
@@ -49,7 +52,7 @@ pub fn max<N: Number>(a: N, b: N) -> N {
 ///
 /// Example:
 /// ```
-/// # use rals_math::min;
+/// # use rals_math::functions::min;
 /// # fn main() {
 /// assert_eq!(min(2, 5), 2);
 /// # }
@@ -63,7 +66,7 @@ pub fn min<N: Number>(a: N, b: N) -> N {
 ///
 /// Example:
 /// ```
-/// # use rals_math::clamp;
+/// # use rals_math::functions::clamp;
 /// # fn main() {
 /// assert_eq!(clamp(3, 2, 5), 3);
 /// assert_eq!(clamp(8, 2, 5), 5);
@@ -84,7 +87,7 @@ pub fn clamp<N: Number>(a: N, min: N, max: N) -> N {
 ///
 /// Example:
 /// ```
-/// # use rals_math::sign;
+/// # use rals_math::functions::sign;
 /// # fn main() {
 /// assert_eq!(sign(-30), -1);
 /// assert_eq!(sign(0.0), 0.0);
@@ -107,7 +110,7 @@ pub fn sign<N: SignedNumber>(a: N) -> N {
 ///
 /// Example:
 /// ```
-/// # use rals_math::saturate;
+/// # use rals_math::functions::saturate;
 /// # fn main() {
 /// assert_eq!(saturate(-30), 0);
 /// assert_eq!(saturate(0.0), 0.0);
@@ -123,7 +126,7 @@ pub fn saturate<N: Number>(a: N) -> N {
 ///
 /// Example:
 /// ```
-/// # use rals_math::dot;
+/// # use rals_math::functions::dot;
 /// # fn main() {
 /// assert_eq!(dot([1, -2, 5], [4, 2, -3]), 4*1 + (-2)*2 + 5*(-3));
 /// # }
@@ -135,14 +138,14 @@ where
 {
     let a = a.into();
     let b = b.into();
-    a.into_iter().zip(b.into_iter()).map(|(a, b)| a * b).sum()
+    a.into_iter().zip(b).map(|(a, b)| a * b).sum()
 }
 
 /// Returns the cross product of two 2 sized vectors
 ///
 /// Example:
 /// ```
-/// # use rals_math::cross2d;
+/// # use rals_math::functions::cross2d;
 /// # fn main() {
 /// assert_eq!(cross2d([3, -2], [4, 1]), (3*1) - (-8) );
 /// # }
@@ -161,7 +164,7 @@ where
 ///
 /// Example:
 /// ```
-/// # use rals_math::cross3d;
+/// # use rals_math::functions::cross3d;
 /// # fn main() {
 /// assert_eq!(cross3d(
 ///     [1, 2, 3],
@@ -188,7 +191,7 @@ where
 ///
 /// Example:
 /// ```
-/// # use rals_math::floor;
+/// # use rals_math::functions::floor;
 /// # fn main() {
 /// assert_eq!(floor(3.6), 3.0);
 /// # }
@@ -202,7 +205,7 @@ pub fn floor<F: Float>(a: F) -> F {
 ///
 /// Example:
 /// ```
-/// # use rals_math::ceil;
+/// # use rals_math::functions::ceil;
 /// # fn main() {
 /// assert_eq!(ceil(3.3), 4.0);
 /// # }
@@ -216,7 +219,7 @@ pub fn ceil<F: Float>(a: F) -> F {
 ///
 /// Example:
 /// ```
-/// # use rals_math::round;
+/// # use rals_math::functions::round;
 /// # fn main() {
 /// assert_eq!(round(3.3), 3.0);
 /// assert_eq!(round(3.5), 4.0);
@@ -241,23 +244,23 @@ pub fn step<F: Float>(edge: F, a: F) -> F {
 #[cfg(any(feature = "std", feature = "libm"))]
 pub fn smoothstep<F: Float>(edge1: F, edge2: F, a: F) -> F {
     let x = saturate((a - edge1) / (edge2 - edge1));
-    let _3 = F::from(3).unwrap();
-    let _2 = F::from(2).unwrap();
-    x * x * (_3 - _2 * x)
+    let three = F::from(3).unwrap();
+    let two = F::from(2).unwrap();
+    x * x * (three - two * x)
 }
 
 /// Converts radians to degrees.
 #[cfg(any(feature = "std", feature = "libm"))]
 pub fn degrees<F: Float>(a: F) -> F {
-    let _180 = F::from(180).unwrap();
-    a * _180 / F::PI()
+    let full_degree = F::from(180).unwrap();
+    a * full_degree / F::PI()
 }
 
 /// Converts degrees to radians.
 #[cfg(any(feature = "std", feature = "libm"))]
 pub fn radians<F: Float>(a: F) -> F {
-    let _180 = F::from(180).unwrap();
-    a * F::PI() / _180
+    let full_degree = F::from(180).unwrap();
+    a * F::PI() / full_degree
 }
 
 /// Calculates the determinant of the given matrix.
@@ -265,7 +268,7 @@ pub fn radians<F: Float>(a: F) -> F {
 ///
 /// Example:
 /// ```
-/// # use rals_math::{determinant, matrices::Matrix};
+/// # use rals_math::{functions::determinant, matrices::Matrix};
 /// # fn main() {
 /// let m = Matrix::from_array([
 ///     [1, 2],
@@ -298,7 +301,7 @@ where
             }
         }
 
-        if inversions % 2 == 0 {
+        if inversions.is_multiple_of(2) {
             det += product;
         } else {
             det -= product;
@@ -419,16 +422,6 @@ where
     V: Into<Vector<F, S>>,
 {
     F::sqrt(magnitude_squared(v))
-}
-
-/// Alias of [`magnitude`].
-#[cfg(any(feature = "std", feature = "libm"))]
-pub fn length<F, V, const S: usize>(v: V) -> F
-where
-    F: Float,
-    V: Into<Vector<F, S>>,
-{
-    magnitude(v)
 }
 
 /// Returns the distance between `from` and `target`.
@@ -619,10 +612,82 @@ mod cam_functions {
         let tan_half_fov = (fov / two).tan();
 
         Matrix4::from_array([
-            [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,                      F::ZERO           ],
-            [F::ZERO,                          F::ONE / tan_half_fov, F::ZERO,                      F::ZERO           ], 
+            [F::ONE / (aspect * tan_half_fov), F::ZERO,               F::ZERO,            F::ZERO                     ],
+            [F::ZERO,                          F::ONE / tan_half_fov, F::ZERO,            F::ZERO                     ], 
             [F::ZERO,                          F::ZERO,               far / (near - far), -(far * near) / (far - near)],
-            [F::ZERO,                          F::ZERO,               -F::ONE,                      F::ZERO           ]
+            [F::ZERO,                          F::ZERO,               -F::ONE,            F::ZERO                     ]
+        ])
+    }
+
+    /// Builds a orthographic projection matrix with the given frustum values.
+    ///
+    /// The name suffix tells you the convention:
+    /// - `lh` / `rh`: left-handed or right-handed coordinate system
+    /// - `no`: depth range maps to [-1, 1] (OpenGL style)
+    /// - `zo`: depth range maps to [0, 1] (Vulkan / Direct3D / wgpu style)
+    #[rustfmt::skip]
+    pub fn ortho_lh_no<F: Float>(left: F, right: F, bottom: F, top: F, near: F, far: F) -> Matrix4<F,> {
+        let two = F::from(2.0).unwrap();
+
+        Matrix4::from_array([
+            [two / (right - left), F::ZERO,              F::ZERO,            -(right + left) / (right - left)],
+            [F::ZERO,              two / (top - bottom), F::ZERO,            -(top + bottom) / (top - bottom)],
+            [F::ZERO,              F::ZERO,              two / (far - near), -(far + near) / (far - near)    ],
+            [F::ZERO,              F::ZERO,              F::ZERO,            F::ONE]
+        ])
+    }
+
+    /// Builds a orthographic projection matrix with the given frustum values.
+    ///
+    /// The name suffix tells you the convention:
+    /// - `lh` / `rh`: left-handed or right-handed coordinate system
+    /// - `no`: depth range maps to [-1, 1] (OpenGL style)
+    /// - `zo`: depth range maps to [0, 1] (Vulkan / Direct3D / wgpu style)
+    #[rustfmt::skip]
+    pub fn ortho_lh_zo<F: Float>(left: F, right: F, bottom: F, top: F, near: F, far: F) -> Matrix4<F,> {
+        let two = F::from(2.0).unwrap();
+
+        Matrix4::from_array([
+            [two / (right - left), F::ZERO,              F::ZERO,               -(right + left) / (right - left)],
+            [F::ZERO,              two / (top - bottom), F::ZERO,               -(top + bottom) / (top - bottom)],
+            [F::ZERO,              F::ZERO,              F::ONE / (far - near), -near / (far - near)            ],
+            [F::ZERO,              F::ZERO,              F::ZERO,               F::ONE]
+        ])
+    }
+
+    /// Builds a orthographic projection matrix with the given frustum values.
+    ///
+    /// The name suffix tells you the convention:
+    /// - `lh` / `rh`: left-handed or right-handed coordinate system
+    /// - `no`: depth range maps to [-1, 1] (OpenGL style)
+    /// - `zo`: depth range maps to [0, 1] (Vulkan / Direct3D / wgpu style)
+    #[rustfmt::skip]
+    pub fn ortho_rh_no<F: Float>(left: F, right: F, bottom: F, top: F, near: F, far: F) -> Matrix4<F,> {
+        let two = F::from(2.0).unwrap();
+
+        Matrix4::from_array([
+            [two / (right - left), F::ZERO,              F::ZERO,             -(right + left) / (right - left)],
+            [F::ZERO,              two / (top - bottom), F::ZERO,             -(top + bottom) / (top - bottom)],
+            [F::ZERO,              F::ZERO,              -two / (far - near), -(far + near) / (far - near)    ],
+            [F::ZERO,              F::ZERO,              F::ZERO,             F::ONE]
+        ])
+    }
+
+    /// Builds a orthographic projection matrix with the given frustum values.
+    ///
+    /// The name suffix tells you the convention:
+    /// - `lh` / `rh`: left-handed or right-handed coordinate system
+    /// - `no`: depth range maps to [-1, 1] (OpenGL style)
+    /// - `zo`: depth range maps to [0, 1] (Vulkan / Direct3D / wgpu style)
+    #[rustfmt::skip]
+    pub fn ortho_rh_zo<F: Float>(left: F, right: F, bottom: F, top: F, near: F, far: F) -> Matrix4<F,> {
+        let two = F::from(2.0).unwrap();
+
+        Matrix4::from_array([
+            [two / (right - left), F::ZERO,              F::ZERO,                -(right + left) / (right - left)],
+            [F::ZERO,              two / (top - bottom), F::ZERO,                -(top + bottom) / (top - bottom)],
+            [F::ZERO,              F::ZERO,              -F::ONE / (far - near), -near / (far - near)            ],
+            [F::ZERO,              F::ZERO,              F::ZERO,                F::ONE]
         ])
     }
 }

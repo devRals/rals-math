@@ -2,6 +2,10 @@ use core::ops::*;
 
 use crate::prelude::*;
 
+pub use crate::alises::{
+    ByteMatrix, DMatrix, FMatrix, IMatrix, Matrix2, Matrix3, Matrix4, SquareMatrix, UMatrix,
+};
+
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 // I suck at serde so idc
@@ -377,7 +381,7 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
 
     /// A `R x C` matrix (R rows, C columns) of numbers, stored in row-major order.
     /// Vectors are matrices with one column. See [`Vector`].
-
+    ///
     /// Returns the sum of the main diagonal values.
     pub fn trace(&self) -> N {
         let mut sum = N::ZERO;
@@ -398,6 +402,8 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
             // Partial pivoting: pick the row with the largest magnitude in this column
             let mut pivot = col;
             let mut best = abs(a[col][col]);
+
+            #[allow(clippy::needless_range_loop)]
             for row in (col + 1)..S {
                 let v = abs(a[row][col]);
                 if v > best {
@@ -439,18 +445,6 @@ impl<const S: usize, N: Number> Matrix<N, S, S> {
         }
 
         Some(Self { inner: inv })
-    }
-}
-
-impl<N: Number, const R: usize, const C: usize> Default for Matrix<N, R, C> {
-    fn default() -> Self {
-        Matrix::ZEROS
-    }
-}
-
-impl<N: Number, const S: usize> Default for Matrix<N, S, S> {
-    fn default() -> Self {
-        Matrix::identity()
     }
 }
 
@@ -551,6 +545,12 @@ impl<F: Float> SquareMatrix<F, 4> {
     }
 }
 
+impl<N: Number, const R: usize, const C: usize> Default for Matrix<N, R, C> {
+    fn default() -> Self {
+        Matrix::ZEROS
+    }
+}
+
 impl<N: Number, const R: usize, const C: usize> From<[[N; C]; R]> for Matrix<N, R, C> {
     fn from(value: [[N; C]; R]) -> Self {
         Matrix { inner: value }
@@ -622,15 +622,14 @@ where
     type Output = Matrix<T, M, P>;
     fn mul(self, rhs: Matrix<T, N, P>) -> Self::Output {
         let mut new_matrix = Matrix::ZEROS;
-        let mut index = 0;
 
         for i in 1..=M {
             let lhs_row = self.nth_row(i);
             for j in 1..=P {
                 let rhs_column = rhs.nth_column_copied(j);
+                let index = (i - 1) * P + (j - 1);
 
                 new_matrix[index] = dot(lhs_row, rhs_column);
-                index += 1;
             }
         }
 
@@ -762,7 +761,7 @@ where
 
         for i in 0..R {
             for j in 0..C {
-                max_length = crate::max(max_length, val_width(&self[(i, j)], f));
+                max_length = max(max_length, val_width(&self[(i, j)], f));
             }
         }
 
@@ -803,9 +802,10 @@ where
 }
 
 // SAFETY: Matrix is `#[repr(C)]` and holds only `[[T; C]; R]`.
-// An all-zero bit pattern is valid whenever it is valid for `T`.#[cfg(feature = "bytemuck")]
+// An all-zero bit pattern is valid whenever it is valid for `T`.
+#[cfg(feature = "bytemuck")]
 unsafe impl<N, const R: usize, const C: usize> bytemuck::Pod for Matrix<N, R, C> where
-    N: Number + bytemuck::Zeroable
+    N: Number + bytemuck::Pod
 {
 }
 // SAFETY: `#[repr(C)]` struct with a single field, so there is no padding.

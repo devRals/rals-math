@@ -11,6 +11,7 @@ A small, generic linear algebra library for graphics and game programming, writt
 | `std`       | Uses the standard library. Enables float math (`sqrt`, `sin`, `cos`, ...).   |
 | `libm`      | Uses `libm` for float math instead. This is the `no_std` friendly option.    |
 | `transform` | Enables `Transform`, `Transformation` and the 4x4 transform matrix builders. |
+| `quaternion` | Enables the `Quaternion` struct `Transformation` and let camera use it instead of using the `EulerRotations` struct. |
 | `cam`       | Enables `PerspectiveCamera`, `look_at_*` and `perspective_*` functions.      |
 
 Things to keep in mind:
@@ -18,6 +19,7 @@ Things to keep in mind:
 - `std` and `libm` **cannot** be enabled together (compile error).
 - `transform` and `cam` need either `std` or `libm`, because they rely on float math.
 - Without `std`, the crate is `#![no_std]`. Without `std` or `libm`, only integer-friendly functionality is available (no `magnitude`, `normalized`, `floor`, ...).
+- If `quaternion` and `cam` feature enabled, camera structs (`PerspectiveCamera`, `OrthographicCamera` etc.) will start using the `Quaternion` struct for rotations of the camera instead of relying on the `EulerRotations` struct
 
 ## Core ideas
 
@@ -91,7 +93,7 @@ let mut cam = PerspectiveCamera::new(
 );
 
 cam.move_forward(2.0);
-cam.rotations.yaw += 0.1;
+cam.set_yaw += 0.1;
 cam.update_camera(); // recompute front/right/up after changing position or rotation
 
 let view = cam.view_matrix();
@@ -103,7 +105,7 @@ Call `update_camera()` after changing `rotations`, otherwise the movement helper
 ## Module overview
 
 - `matrices`: `Matrix` and `SquareMatrix` types, operators, determinant, inverse, transpose.
-- `vectors`: `Vector` type and its methods (dot, length, normalization, swizzle-like getters).
+- `vectors`: `Vector` type and its methods (dot, magnitude, normalization, swizzle-like getters).
 - root functions: `abs`, `min`, `max`, `clamp`, `mix`, `sign`, `saturate`, `step`, `smoothstep`, `floor`, `ceil`, `round`, `degrees`, `radians`, `dot`, `cross2d`, `cross3d`, constructors like `vec3` / `mat4`.
 - `transform` (feature): `Transform` and the `Transformation` trait.
 - `camera` (feature): `Camera` trait, `PerspectiveCamera`, `Handedness`, `DepthRange`, `EulerRotations`.

@@ -1,75 +1,14 @@
 use crate::prelude::*;
 
-#[cfg(all(not(any(feature = "std", feature = "libm")), feature = "cam"))]
-compile_error!("`cam` feature needs at least one of `libm` or `std` features on");
-
-/// Anything that can provide the matrices needed to render a scene.
-pub trait Camera {
-    /// The float type used by the matrices.
-    type Scalar: Float;
-    /// Matrix that moves the world into the camera's point of view.
-    fn view_matrix(&self) -> Matrix4<Self::Scalar>;
-    /// Matrix that projects camera space onto the screen.
-    fn projection_matrix(&self) -> Matrix4<Self::Scalar>;
-}
-
-/// Which coordinate system the camera uses. In left-handed, the camera looks down +Z
-/// by default. In right-handed, it looks down -Z.#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Handedness {
-    LeftHand,
-    RightHand,
-}
-
-/// Depth range of clip space. `ZeroToOne` is used by Vulkan, Direct3D and wgpu.
-/// `NegOneToOne` is used by OpenGL.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum DepthRange {
-    ZeroToOne,
-    NegOneToOne,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct CameraVectors<F: Float> {
-    front: Vector3<F>,
-    right: Vector3<F>,
-    up: Vector3<F>,
-}
-
-/// Camera rotation in radians. `pitch` looks up/down, `yaw` looks left/right,
-/// `roll` tilts around the viewing direction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct EulerRotations<F: Float> {
-    pub pitch: F,
-    pub yaw: F,
-    pub roll: F,
-}
-
-/// Converts a vector into rotations: x is pitch, y is yaw and z is roll.
-impl<F: Float> From<Vector3<F>> for EulerRotations<F> {
-    fn from(value: Vector3<F>) -> Self {
-        let (x, y, z) = value.xyz();
-
-        EulerRotations {
-            pitch: x,
-            yaw: y,
-            roll: z,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct CameraConvention {
-    depth_range: DepthRange,
-    handedness: Handedness,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct PerspectiveCamera<F: Float> {
     vectors: CameraVectors<F>,
 
     pub position: Vector3<F>,
+    #[cfg(not(feature = "quaternion"))]
     rotations: EulerRotations<F>,
+    #[cfg(feature = "quaternion")]
+    rotations: Quaternion<F>,
 
     fov: F,
     aspect: F,
@@ -82,16 +21,19 @@ pub struct PerspectiveCamera<F: Float> {
 impl<F: Float> PerspectiveCamera<F> {
     /// Creates new [`PerspectiveCamera`] based on the given properties.
     /// Defaults [`PerspectiveCamera::near`] to 0.1 and [`PerspectiveCamera::far`] to the 500.0
-    pub fn new(aspect: F, fov: F, handedness: Handedness, depth_range: DepthRange) -> Self {
+    pub fn new(aspect: F, fov: F) -> Self {
         PerspectiveCamera {
             position: Vector3::ZEROS,
 
-            vectors: PerspectiveCamera::get_camera_vectors_for(handedness),
+            vectors: CameraVectors::calculate_for(Handedness::LeftHand),
+            #[cfg(not(feature = "quaternion"))]
             rotations: EulerRotations {
                 pitch: F::ZERO,
                 yaw: F::ZERO,
                 roll: F::ZERO,
             },
+            #[cfg(feature = "quaternion")]
+            rotations: Quaternion::identity(),
 
             fov,
             aspect,
@@ -99,20 +41,14 @@ impl<F: Float> PerspectiveCamera<F> {
             far: F::from(500.0).unwrap(),
 
             camera_convention: CameraConvention {
-                handedness,
-                depth_range,
+                handedness: Handedness::LeftHand,
+                depth_range: DepthRange::ZeroToOne,
             },
         }
     }
 
-    fn get_camera_vectors_for(handedness: Handedness) -> CameraVectors<F> {
-        match handedness {
-            Handedness::LeftHand => PerspectiveCamera::get_camera_vectors_for_lh(),
-            Handedness::RightHand => PerspectiveCamera::get_camera_vectors_for_rh(),
-        }
-    }
-
-    fn update_camera(&mut self) {
+    #[cfg(not(feature = "quaternion"))]
+    fn update_camera_euler(&mut self) {
         let (sy, cy) = self.rotations.yaw.sin_cos();
         let (sp, cp) = self.rotations.pitch.sin_cos();
         let (sr, cr) = self.rotations.roll.sin_cos();
@@ -143,20 +79,26 @@ impl<F: Float> PerspectiveCamera<F> {
         };
     }
 
-    pub fn set_yaw(&mut self, yaw: F) {
-        self.rotations.yaw = yaw;
-        self.update_camera();
-    }
-    pub fn set_pitch(&mut self, pitch: F) {
-        self.rotations.pitch = pitch;
-        self.update_camera();
-    }
-    pub fn set_roll(&mut self, roll: F) {
-        self.rotations.roll = roll;
-        self.update_camera();
+    pub fn set_camera_convention(&mut self, convention: CameraConvention) {
+        self.camera_convention = convention;
+        self.vectors = CameraVectors::calculate_for(convention.handedness);
     }
 
-    pub fn look_at(&mut self, target: Vector3<F>) {}
+    #[cfg(not(feature = "quaternion"))]
+    pub fn set_yaw(&mut self, yaw: F) {
+        self.rotations.yaw = yaw;
+        self.update_camera_euler();
+    }
+    #[cfg(not(feature = "quaternion"))]
+    pub fn set_pitch(&mut self, pitch: F) {
+        self.rotations.pitch = pitch;
+        self.update_camera_euler();
+    }
+    #[cfg(not(feature = "quaternion"))]
+    pub fn set_roll(&mut self, roll: F) {
+        self.rotations.roll = roll;
+        self.update_camera_euler();
+    }
 
     /// Moves the camera along its own up direction by `distance`.
     /// Pass a negative paramter to go down
@@ -207,26 +149,6 @@ impl<F: Float> PerspectiveCamera<F> {
     pub const fn set_near_far(&mut self, near: F, far: F) {
         self.near = near;
         self.far = far;
-    }
-
-    fn get_camera_vectors_for_lh() -> CameraVectors<F> {
-        let world_up = Vector3::Y;
-
-        let front = Vector3::Z;
-        let right = cross3d(world_up, front);
-        let up = cross3d(front, right);
-
-        CameraVectors { front, right, up }
-    }
-
-    fn get_camera_vectors_for_rh() -> CameraVectors<F> {
-        let world_up = Vector3::Y;
-
-        let front = -Vector3::Z;
-        let right = cross3d(front, world_up);
-        let up = cross3d(right, front);
-
-        CameraVectors { front, right, up }
     }
 }
 

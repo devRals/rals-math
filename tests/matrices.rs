@@ -82,13 +82,6 @@ fn magnitude_works() {
 }
 
 #[test]
-fn length_is_equal_to_magnitude() {
-    let v = Vector::<f64, 3>::from([2.0, 3.0, 6.0]);
-
-    approx_eq(v.length(), v.magnitude());
-}
-
-#[test]
 fn normalized_vector_has_unit_length() {
     let v = Vector::<f64, 3>::from([3.0, 4.0, 0.0]);
 
@@ -200,6 +193,7 @@ fn multiplication_by_one_preserves_matrix() {
 }
 
 #[test]
+#[allow(clippy::erasing_op)]
 fn multiplication_by_zero_returns_zero() {
     let m = Matrix::<i32, 2, 2>::from_array([[1, 2], [3, 4]]);
 
