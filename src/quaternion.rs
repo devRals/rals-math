@@ -7,6 +7,11 @@ pub struct Quaternion<F: Float> {
 }
 
 impl<F: Float> Quaternion<F> {
+    pub const ZEROS: Self = Quaternion {
+        w: F::ZERO,
+        v: Vector3::ZEROS,
+    };
+
     pub const fn identity() -> Quaternion<F> {
         Quaternion {
             w: F::ONE,

@@ -79,20 +79,18 @@ impl<F: Float> CameraVectors<F> {
 
 /// Camera rotation in radians. `pitch` looks up/down, `yaw` looks left/right,
 /// `roll` tilts around the viewing direction.
-#[cfg(not(feature = "quaternion"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct EulerRotations<F: Float> {
+pub struct EulerAngles<F: Float> {
     pub pitch: F,
     pub yaw: F,
     pub roll: F,
 }
 /// Converts a vector into rotations: x is pitch, y is yaw and z is roll.
-#[cfg(not(feature = "quaternion"))]
-impl<F: Float> From<Vector3<F>> for EulerRotations<F> {
+impl<F: Float> From<Vector3<F>> for EulerAngles<F> {
     fn from(value: Vector3<F>) -> Self {
         let (x, y, z) = value.xyz();
 
-        EulerRotations {
+        EulerAngles {
             pitch: x,
             yaw: y,
             roll: z,

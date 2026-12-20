@@ -11,12 +11,12 @@ num-traits = { version = "0.2.19", default-features = false, optional = true }
 # serde = { version = "1.0.230", default-features = false, features = ["derive"], optional = true }
 
 [features]
-default = ["bytemuck", "std"]
+default = ["std"]
 bytemuck = ["dep:bytemuck"]
 std = ["num-traits/std"]
 libm = ["num-traits/libm"]
 transform = []
 quaternion = []
 cam = []
-full = ["transform", "cam", "quaternion"]
+full = ["bytemuck", "transform", "cam", "quaternion"]
 # serde = ["dep:serde"]

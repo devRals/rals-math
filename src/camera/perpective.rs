@@ -1,20 +1,37 @@
 use crate::prelude::*;
 
+/// A perspective camera for rendering 3d space into 2d display
+/// Camera convention is `handedness = LeftHand` and `depth_range = ZeroToOne` by default (wgpu standard)
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct PerspectiveCamera<F: Float> {
+    /// Camera's `front`, `right` and `up` vectors.
     vectors: CameraVectors<F>,
 
+    /// Camera's position in 3d space
     pub position: Vector3<F>,
+
+    /// Camera rotations in [`EulerAngles`] form
+    /// It has:
+    /// - `pitch`: Camera's Y rotation (up and down)
+    /// - `yaw`: Camera's X rotation (left and right)
+    /// - `roll`: Camera's local front axis
     #[cfg(not(feature = "quaternion"))]
-    rotations: EulerRotations<F>,
+    rotations: EulerAngles<F>,
+    /// Camera rotations in unit [`Quaternion`] form
     #[cfg(feature = "quaternion")]
     rotations: Quaternion<F>,
 
+    /// "Field of View" tells how wide camera can see
     fov: F,
+    /// Aspect Ratio = width / height ratio of display
     aspect: F,
+    /// Near limit camera can see. Defaults to 0.1
     near: F,
+    /// Far limit camera can see. Defaults to 500.0
     far: F,
 
+    /// Depth range and handedness values that camera should
+    /// follow when creating view & projection matrices
     camera_convention: CameraConvention,
 }
 
@@ -27,7 +44,7 @@ impl<F: Float> PerspectiveCamera<F> {
 
             vectors: CameraVectors::calculate_for(Handedness::LeftHand),
             #[cfg(not(feature = "quaternion"))]
-            rotations: EulerRotations {
+            rotations: EulerAngles {
                 pitch: F::ZERO,
                 yaw: F::ZERO,
                 roll: F::ZERO,
@@ -79,11 +96,6 @@ impl<F: Float> PerspectiveCamera<F> {
         };
     }
 
-    pub fn set_camera_convention(&mut self, convention: CameraConvention) {
-        self.camera_convention = convention;
-        self.vectors = CameraVectors::calculate_for(convention.handedness);
-    }
-
     #[cfg(not(feature = "quaternion"))]
     pub fn set_yaw(&mut self, yaw: F) {
         self.rotations.yaw = yaw;
@@ -98,6 +110,58 @@ impl<F: Float> PerspectiveCamera<F> {
     pub fn set_roll(&mut self, roll: F) {
         self.rotations.roll = roll;
         self.update_camera_euler();
+    }
+    #[cfg(not(feature = "quaternion"))]
+    pub fn update_yaw<C: FnOnce(F) -> F>(&mut self, closure: C) {
+        self.rotations.yaw = closure(self.rotations.yaw);
+        self.update_camera_euler();
+    }
+    #[cfg(not(feature = "quaternion"))]
+    pub fn update_pitch<C: FnOnce(F) -> F>(&mut self, closure: C) {
+        self.rotations.pitch = closure(self.rotations.pitch);
+        self.update_camera_euler();
+    }
+    #[cfg(not(feature = "quaternion"))]
+    pub fn update_roll<C: FnOnce(F) -> F>(&mut self, closure: C) {
+        self.rotations.roll = closure(self.rotations.roll);
+        self.update_camera_euler();
+    }
+
+    #[cfg(feature = "quaternion")]
+    fn update_camera_quaternion(&mut self) {
+        let base = CameraVectors::calculate_for(self.camera_convention.handedness);
+
+        self.vectors = CameraVectors {
+            front: self.rotations.rotate_vector(base.front),
+            right: self.rotations.rotate_vector(base.right),
+            up: self.rotations.rotate_vector(base.up),
+        }
+    }
+
+    /// Set camera direction directly
+    #[cfg(feature = "quaternion")]
+    pub fn set_rotation(&mut self, axis: Vector3<F>, angle: F) {
+        self.rotations = Quaternion::from_axis_angle(axis, angle);
+        self.update_camera_quaternion();
+    }
+
+    /// Rotate around one of the camera's own axes (X = right, Y = up, Z = front in the base frame)
+    #[cfg(feature = "quaternion")]
+    pub fn rotate_local(&mut self, axis: Vector3<F>, angle: F) {
+        self.rotations = self.rotations * Quaternion::from_axis_angle(axis, angle);
+        self.update_camera_quaternion();
+    }
+
+    /// Rotate around a fixed world axis
+    #[cfg(feature = "quaternion")]
+    pub fn rotate_world(&mut self, axis: Vector3<F>, angle: F) {
+        self.rotations = Quaternion::from_axis_angle(axis, angle) * self.rotations;
+        self.update_camera_quaternion();
+    }
+
+    pub fn set_camera_convention(&mut self, convention: CameraConvention) {
+        self.camera_convention = convention;
+        self.vectors = CameraVectors::calculate_for(convention.handedness);
     }
 
     /// Moves the camera along its own up direction by `distance`.
