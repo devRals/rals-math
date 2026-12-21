@@ -1,4 +1,9 @@
+#[cfg(not(feature = "quaternion"))]
+use super::EulerAngles;
+use super::{Camera, CameraConvention, CameraTransform, CameraVectors, DepthRange, Handedness};
 use crate::prelude::*;
+#[cfg(feature = "quaternion")]
+use crate::quaternion::Quaternion;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Frustum<F: Float> {

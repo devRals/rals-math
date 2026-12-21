@@ -5,9 +5,8 @@ edition = "2024"
 description = "Yet another linear algebra math library"
 license-file = "LICENSE"
 readme = "README.md"
-repository = "git+https://github.com/devrals/rals-math"
-categories = ["Algorithms", "Science", "No standard library" ]
-documentation = "https://docs.rs/rals-math/latest/rals_math/"
+repository = "https://github.com/devrals/rals-math"
+categories = ["algorithms", "mathematics","science", "no-std" ]
 keywords = ["numerics", "mathematics"]
 
 [dependencies]
@@ -24,4 +23,6 @@ transform = []
 quaternion = []
 cam = []
 full = ["bytemuck", "transform", "cam", "quaternion"]
+full-std = ["std", "full"]
+full-libm = ["libm", "full"]
 # serde = ["dep:serde"]

@@ -1,4 +1,9 @@
+#[cfg(not(feature = "quaternion"))]
+use super::EulerAngles;
+use super::{CameraConvention, CameraVectors, Handedness};
 use crate::prelude::*;
+#[cfg(feature = "quaternion")]
+use crate::quaternion::Quaternion;
 
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct CameraTransform<F: Float> {

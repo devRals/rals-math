@@ -1,4 +1,9 @@
+#[cfg(not(feature = "quaternion"))]
+use super::EulerAngles;
+use super::{Camera, CameraConvention, CameraTransform, CameraVectors, DepthRange, Handedness};
 use crate::prelude::*;
+#[cfg(feature = "quaternion")]
+use crate::quaternion::Quaternion;
 
 /// A perspective camera for rendering 3d space into 2d display
 /// Camera convention is `handedness = LeftHand` and `depth_range = ZeroToOne` by default (wgpu standard)
