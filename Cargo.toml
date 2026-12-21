@@ -6,8 +6,9 @@ description = "Yet another linear algebra math library"
 license-file = "LICENSE"
 readme = "README.md"
 repository = "git+https://github.com/devrals/rals-math"
-categories = ["math", "linear-algebra", "graphics", "camera"]
+categories = ["Algorithms", "Science", "No standard library" ]
 documentation = "https://docs.rs/rals-math/latest/rals_math/"
+keywords = ["numerics", "mathematics"]
 
 [dependencies]
 bytemuck = { version = "1.25.2", features = ["derive"], optional = true }

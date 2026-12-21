@@ -163,12 +163,12 @@ impl<F: Float> CameraTransform<F> {
     }
 
     #[cfg(not(feature = "quaternion"))]
-    pub fn rotations(&self) -> EulerAngles<F> {
+    pub const fn rotations(&self) -> EulerAngles<F> {
         self.rotations
     }
 
     #[cfg(feature = "quaternion")]
-    pub fn rotations(&self) -> Quaternion<F> {
+    pub const fn rotations(&self) -> Quaternion<F> {
         self.rotations
     }
 
