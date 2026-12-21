@@ -2,12 +2,14 @@ use crate::prelude::*;
 
 mod orthographic;
 mod perpective;
+mod transform;
 
 #[cfg(all(not(any(feature = "std", feature = "libm")), feature = "cam"))]
 compile_error!("`cam` feature needs at least one of `libm` or `std` features on");
 
 pub use orthographic::*;
 pub use perpective::*;
+pub use transform::*;
 
 /// Anything that can provide the matrices needed to render a scene.
 pub trait Camera {

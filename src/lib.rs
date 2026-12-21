@@ -8,9 +8,12 @@
 //!
 //! ## Features
 //! - `std`: use the standard library for float math.
-//! - `libm`: use `libm` for float math (`no_std` friendly). Cannot be combined with `std`.
+//! - `libm`: use `libm` for float math (`no_std` friendly).
+//!   If `std` feature enabled with this `std` will overwrite `libm` functions
 //! - `transform`: enables the `transform` module. Needs `std` or `libm`.
 //! - `cam`: enables the `camera` module and view/projection functions. Needs `std` or `libm`.
+//! - `quaternion`: enables the `quaternion` struct for rotations in the camera structs. (It can be
+//!   used without enabling the `cam` feature)
 //!
 //! Matrices are stored in row-major order and vectors are column vectors.
 

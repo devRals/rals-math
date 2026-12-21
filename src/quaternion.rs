@@ -7,17 +7,15 @@ pub struct Quaternion<F: Float> {
 }
 
 impl<F: Float> Quaternion<F> {
-    pub const ZEROS: Self = Quaternion {
+    pub const ZEROS: Quaternion<F> = Quaternion {
         w: F::ZERO,
         v: Vector3::ZEROS,
     };
 
-    pub const fn identity() -> Quaternion<F> {
-        Quaternion {
-            w: F::ONE,
-            v: Vector3::ZEROS,
-        }
-    }
+    pub const IDENTITY: Quaternion<F> = Quaternion {
+        w: F::ONE,
+        v: Vector3::ZEROS,
+    };
 
     pub fn from_axis_angle(axis: Vector3<F>, angle: F) -> Quaternion<F> {
         let two = F::from(2.0).unwrap();
@@ -30,7 +28,7 @@ impl<F: Float> Quaternion<F> {
         }
     }
 
-    pub fn rotate_vector(self, v: Vector3<F>) -> Vector3<F> {
+    pub fn rotate_vector(&self, v: Vector3<F>) -> Vector3<F> {
         let p = Quaternion { w: F::ZERO, v };
         let q = self.normalized();
 
@@ -39,12 +37,16 @@ impl<F: Float> Quaternion<F> {
         result.v
     }
 
-    pub fn magnitude_squared(&self) -> F {
-        magnitude_squared(self.v.extend(self.w))
+    pub fn rotate_vector_with_matrix(&self, v: Vector3<F>) -> Vector3<F> {
+        self.to_matrix3() * v
     }
 
-    pub fn magnitude(&self) -> F {
-        magnitude(self.v.extend(self.w))
+    pub fn magnitude_squared(self) -> F {
+        magnitude_squared(self)
+    }
+
+    pub fn magnitude(self) -> F {
+        magnitude(self)
     }
 
     pub fn conjugate(&self) -> Quaternion<F> {
@@ -61,7 +63,7 @@ impl<F: Float> Quaternion<F> {
     }
 
     pub fn normalized(self) -> Quaternion<F> {
-        self / self.magnitude()
+        normalized(self)
     }
 
     #[rustfmt::skip]
@@ -88,6 +90,12 @@ impl<F: Float> Quaternion<F> {
             [m[(2, 0)], m[(2, 1)], m[(2, 2)], F::ZERO],
             [F::ZERO, F::ZERO, F::ZERO, F::ONE],
         ])
+    }
+}
+
+impl<F: Float> Default for Quaternion<F> {
+    fn default() -> Self {
+        Quaternion::IDENTITY
     }
 }
 
@@ -156,5 +164,11 @@ impl<F: Float> From<Vector4<F>> for Quaternion<F> {
             w: value[0],
             v: vec3(value[1], value[2], value[3]),
         }
+    }
+}
+
+impl<F: Float> From<Quaternion<F>> for Vector4<F> {
+    fn from(value: Quaternion<F>) -> Self {
+        Vector4::new(value.w, value.v[0], value.v[1], value.v[2])
     }
 }
