@@ -72,15 +72,16 @@ impl<F: Float> Quaternion<F> {
 
         let (w, x, y, z) = (q.w, q.v[0], q.v[1], q.v[2]);
 
-        let two = F::ONE + F::ONE;
+        let two = F::from(2).unwrap();
 
         Matrix3::from_array([
-            [F::ONE - two*(y*y + z*z), two*(x*y - w*z), two*(x*z + w*y)],
-            [two*(x*y + w*z), F::ONE - two*(x*x + z*z), two*(y*z - w*x)],
-            [two*(x*z - w*y), two*(y*z + w*x), F::ONE - two*(x*x + y*y)],
+            [F::ONE - two*(y*y + z*z), two*(x*y - w*z),          two*(x*z + w*y)],
+            [two*(x*y + w*z),          F::ONE - two*(x*x + z*z), two*(y*z - w*x)],
+            [two*(x*z - w*y),          two*(y*z + w*x),          F::ONE - two*(x*x + y*y)],
         ])
     }
 
+    #[rustfmt::skip]
     pub fn to_matrix4(&self) -> Matrix4<F> {
         let m = self.to_matrix3();
 
@@ -88,7 +89,7 @@ impl<F: Float> Quaternion<F> {
             [m[(0, 0)], m[(0, 1)], m[(0, 2)], F::ZERO],
             [m[(1, 0)], m[(1, 1)], m[(1, 2)], F::ZERO],
             [m[(2, 0)], m[(2, 1)], m[(2, 2)], F::ZERO],
-            [F::ZERO, F::ZERO, F::ZERO, F::ONE],
+            [F::ZERO,   F::ZERO,   F::ZERO,   F::ONE],
         ])
     }
 }

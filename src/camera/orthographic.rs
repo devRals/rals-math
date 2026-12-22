@@ -7,23 +7,27 @@ use crate::quaternion::Quaternion;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Frustum<F: Float> {
-    left: F,
-    right: F,
-    top: F,
-    bottom: F,
-    near: F,
-    far: F,
+    pub left: F,
+    pub right: F,
+    pub top: F,
+    pub bottom: F,
+    pub near: F,
+    pub far: F,
 }
 
+/// A orthographic camera for both 2d and 3d rendering onto 2d display
+/// Camera convention is `handedness = LeftHand` and `depth_range = ZeroToOne` by default (wgpu standard)
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct OrthographicCamera<F: Float> {
+    /// A camera transform struct for representing the position, direction vectors etc. of the camera
     pub transform: CameraTransform<F>,
 
+    /// A "block" of space where camera can view
     pub frustum: Frustum<F>,
 }
 
 impl<F: Float> OrthographicCamera<F> {
-    pub fn new(left: F, right: F, bottom: F, top: F) -> Self {
+    pub fn new(frustum: Frustum<F>) -> Self {
         OrthographicCamera {
             transform: CameraTransform {
                 vectors: CameraVectors::calculate_for(Handedness::LeftHand),
@@ -42,14 +46,7 @@ impl<F: Float> OrthographicCamera<F> {
                     handedness: Handedness::LeftHand,
                 },
             },
-            frustum: Frustum {
-                left,
-                right,
-                bottom,
-                top,
-                near: F::from(0.1).unwrap(),
-                far: F::from(500.0).unwrap(),
-            },
+            frustum,
         }
     }
 }

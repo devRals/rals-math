@@ -5,10 +5,11 @@ use crate::prelude::*;
 #[cfg(feature = "quaternion")]
 use crate::quaternion::Quaternion;
 
-/// A perspective camera for rendering 3d space into 2d display
+/// A perspective camera for rendering 3d space onto 2d display
 /// Camera convention is `handedness = LeftHand` and `depth_range = ZeroToOne` by default (wgpu standard)
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct PerspectiveCamera<F: Float> {
+    /// A camera transform struct for representing the position, direction vectors etc. of the camera
     pub transform: CameraTransform<F>,
 
     /// "Field of View" tells how wide camera can see

@@ -177,6 +177,10 @@ impl<F: Float> CameraTransform<F> {
         self.rotations
     }
 
+    pub const fn vectors(&self) -> CameraVectors<F> {
+        self.vectors
+    }
+
     pub fn view_matrix(&self) -> Matrix4<F> {
         match self.camera_convention.handedness {
             Handedness::LeftHand => look_at_lh(

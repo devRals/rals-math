@@ -44,7 +44,7 @@ pub enum DepthRange {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(super) struct CameraVectors<F: Float> {
+pub struct CameraVectors<F: Float> {
     front: Vector3<F>,
     right: Vector3<F>,
     up: Vector3<F>,
